@@ -607,7 +607,7 @@ public sealed class SettingsWindow : Window
     }
 
     /// <summary>
-    /// 글꼴 고르기. 첫 항목은 기본 글꼴(SeoulNamsan)이고 그 아래에 시스템에 설치된 글꼴이 이름 순으로 나온다.
+    /// 글꼴 고르기. 첫 항목은 기본 글꼴(Gowun Dodum)이고 그 아래에 시스템에 설치된 글꼴이 이름 순으로 나온다.
     /// 글꼴이 수백 개일 수 있어 위쪽에 검색 칸을 두고, 각 이름은 <b>자기 글꼴로</b> 그려서 어떤 모양인지 바로 보인다.
     /// </summary>
     Control FontPicker()

@@ -34,7 +34,7 @@
 - **내장 이미지 뷰어** — 별도 창으로, 파일 하나에 창 하나씩 엽니다.
 - **GitHub로 여러 PC 동기화** — 브라우저로 로그인(OAuth 장치 흐름)하고, 비공개 저장소를 고르거나 만든 뒤 *지금 동기화*를 누릅니다. 규칙과 앱은 **항목 단위**로 합쳐집니다(더 최근에 고친 쪽이 이기고, 지운 것은 따라 지워집니다). git이 필요 없고, 토큰은 OS 보안 저장소(자격 증명 관리자·키체인·libsecret)에만 보관됩니다.
 - **방해하지 않는 독** — 화면 가장자리에 있고, 놓은 자리를 기억하며, 위로 끌어오면 테두리가 켜집니다. 트레이 아이콘, **전역 단축키**(Ctrl+Alt+J, Windows), **로그인할 때 자동 시작**은 설정에서 켭니다.
-- **보기 좋게** — 라이트/다크, 고대비를 포함한 색 구성 6가지, 글자 크기 80~160%, 한국어/영어, 서울남산체 번들(파일 이름은 시스템 글꼴 선택 가능).
+- **보기 좋게** — 라이트/다크, 고대비를 포함한 색 구성 6가지, 글자 크기 80~160%, 한국어/영어, 고운돋움 번들(파일 이름은 시스템 글꼴 선택 가능).
 - **작고 빠르게** — **NativeAOT** 실행 파일 하나, .NET 런타임을 따로 설치하지 않습니다.
 
 ## 설치
@@ -76,7 +76,7 @@ dotnet run --project src/JackBean.App               # --home --settings --about 
 
 - [Avalonia](https://avaloniaui.net)(MIT), [SkiaSharp](https://github.com/mono/SkiaSharp)·[HarfBuzzSharp](https://github.com/mono/SkiaSharp)(MIT)
 - [Phosphor Icons](https://phosphoricons.com)(MIT)
-- [서울남산체](https://www.seoul.go.kr/)(서울특별시, 공공누리 제1유형 — 출처표시)
+- [고운돋움](https://github.com/yangheeryu/Gowun-Dodum)(SIL OFL)
 
 라이선스 전문은 앱(*정보 → 오픈소스 라이선스*)과 `src/JackBean.App/Assets/Licenses`에 있습니다.
 

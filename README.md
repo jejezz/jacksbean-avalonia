@@ -32,7 +32,7 @@ English · [한국어](README.ko.md)
 - **Built-in image viewer** — opens in its own window, one window per file.
 - **Sync across PCs with GitHub** — sign in from the browser (OAuth device flow), pick or create a private repository, press *Sync now*. Rules and apps are merged **per item** (the more recent edit wins; deletions follow). No git needed; the token lives only in the OS secure store (Credential Manager / Keychain / libsecret).
 - **A dock that stays out of the way** — sits at a screen edge, remembers where you put it, shows a ring when you drag over it. A tray icon, a **global shortcut** (Ctrl+Alt+J, Windows) and **start at login** are in Settings.
-- **Looks right** — light/dark, six color palettes including high contrast, 80–160% text size, Korean/English, bundled SeoulNamsan font with a system-font option for file names.
+- **Looks right** — light/dark, six color palettes including high contrast, 80–160% text size, Korean/English, bundled Gowun Dodum font with a system-font option for file names.
 - **Small and fast** — one **NativeAOT** executable; no .NET runtime to install.
 
 ## Install
@@ -74,7 +74,7 @@ Implement `IBuiltInTool` (one window per file), register it in `App.OnFrameworkI
 
 - [Avalonia](https://avaloniaui.net) (MIT), [SkiaSharp](https://github.com/mono/SkiaSharp) and [HarfBuzzSharp](https://github.com/mono/SkiaSharp) (MIT)
 - [Phosphor Icons](https://phosphoricons.com) (MIT)
-- [SeoulNamsan](https://www.seoul.go.kr/) font (Seoul Metropolitan Government, KOGL Type 1 — attribution)
+- [Gowun Dodum](https://github.com/yangheeryu/Gowun-Dodum) font (SIL Open Font License)
 
 Full license texts are in the app (*About → Open-source licenses*) and in `src/JackBean.App/Assets/Licenses`.
 
