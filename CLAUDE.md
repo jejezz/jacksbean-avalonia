@@ -14,6 +14,10 @@ Flutter 판(`jacksbean-flutter`, 개발 종료)에서 C#/Avalonia(.NET 10)로 �
 - `src/JackBean.Data` — `JsonSettingsRepository`(소스 생성 JSON, NativeAOT 안전).
 - `src/JackBean.App` — Avalonia UI. 창: `DockWindow`(항상 위 독), `HomeWindow`(규칙·앱 보기, 앱 바 44), `Views/SettingsWindow`, `Dialogs/AboutDialog`, `Views/LicensesWindow`.
 - 정체성·버전·업데이트 서버는 `Directory.Build.props` 하나(`AppIdentity`/`AppVersion`이 어셈블리 메타데이터로 읽는다). **저장소 URL(`AppIdentity.RepositoryUrl`)은 업데이트 서버가 앱을 아는 이름이다 — 다른 앱 것을 복사해 두면 그 앱의 릴리스를 업데이트로 내놓는다.**
+- **릴리스**: 로컬 방식(application-release-templates `conventions/workflow.md`, `avalonia/`). 태그를 푸시한 뒤 OS마다 그 커밋에서
+  `scripts/package.sh --upload vX.Y.Z`(Windows는 Git Bash)를 실행해 초안 릴리스에 올리고, 모든 OS를 올리면 `gh release edit vX.Y.Z --draft=false`로
+  게시한다. 태그 푸시만으로는 아무것도 게시되지 않는다. 브라우저 로그인 Client ID는 git 제외 파일 `Directory.Build.local.props`에서 들어간다
+  (없으면 토큰 입력 로그인만 보이는 빌드가 된다 — CI 때와 같다).
 
 ## 창 크롬·단추 정책 (따를 것)
 정책 원문: `snapdock-flutter/docs/WINDOW_CHROME.md`(`D:/01.Work/01.Projects/13.FlutterProject/snapdock-flutter/docs/`). 요약:
@@ -100,7 +104,7 @@ Windows 설치 프로그램(`installer/windows/app.iss`)은 트레이에 숨어 
 
 ## 알려진 문제 (다른 PC 에서 이어 볼 때)
 - **시작 직후 알약 위에 대기 커서·유휴 CPU 상승(2026-11-10 해결)**: 설정 `global_hotkey` 가 켜진 채 시작하면 NativeAOT 설치본에서 간헐적으로(6번 중 5번) UI 가 멈춘 듯했다. 같은 데이터로 6번씩: 즉시 등록 5/6, 단축키 끔 0/6, **3초 뒤 등록 0/6** → `App.OnFrameworkInitializationCompleted` 가 단축키를 3초 뒤에 등록한다(등록은 되는 것을 확인). **진짜 원인(시작 중 `WindowsGlobalHotkey.Register` 의 `ready.Wait()` 가 UI 스레드를 막는 경합으로 의심)은 아직 모른다** — 단축키를 UI 스레드가 아닌 곳에서 등록하게 바꾸거나 메시지 전용 창으로 옮기면 근본 해결될 수 있다. 재현: 설치본/AOT 게시본을 실제 `%APPDATA%\JacksBean` 복사본으로 실행해 9초 뒤 알약 위로 커서를 옮겨 `GetCursorInfo` 가 IDC_WAIT 인지 본다(디버그 JIT 빌드와 `--tool` 실행은 재현되지 않았다).
-- 설치 프로그램 `.iss` 는 Inno 가 없는 PC 에서 컴파일해 보지 못했다(릴리스 워크플로에서 처음 돈다).
+- 설치 프로그램 `.iss` 는 Inno 가 없는 PC 에서 컴파일해 보지 못했다(2026-12-08 `scripts/package.sh`로 처음 돌렸다).
 
 ## 멀티 윈도우와 내장 도구
 - 독은 항상 떠 있고, 홈·설정·도구는 **별도 창**이다. 종료는 독 메뉴의 "종료"(`ShutdownMode.OnExplicitShutdown`).
@@ -150,4 +154,4 @@ Code Profiler(Flutter)를 옮긴 내장 도구. 프로젝트 폴더를 분석해
 
 ## 아직 없는 것
 정책 GitHub 동기화, 트레이·전역 단축키, 다른 앱의 드래그 감지(macOS·Linux — Windows 는 시험 중),
-앱 아이콘의 소품 글리프 교체, 데모 GIF. 설치 파일(`installer/`)·릴리스 워크플로(`.github/workflows/release.yml`)·README 는 작성했지만 Windows AOT 게시만 확인했고 Inno/Linux/macOS/워크플로는 아직 돌려 보지 않았다.
+앱 아이콘의 소품 글리프 교체, 데모 GIF. 설치 파일(`installer/`)·릴리스 스크립트(`scripts/package.sh`, 예전 CI 워크플로를 대신함)·README 는 작성했지만 Windows 만 확인했고 Linux/macOS 는 아직 돌려 보지 않았다.
