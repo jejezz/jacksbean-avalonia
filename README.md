@@ -64,7 +64,7 @@ dotnet run --project src/JackBean.App               # --home --settings --about 
 
 Structure and conventions: [CLAUDE.md](CLAUDE.md) · plans and decisions: [ROADMAP.md](ROADMAP.md). To enable browser sign-in in your own build, register a GitHub OAuth App (enable *Device Flow*), then copy `Directory.Build.local.props.example` to `Directory.Build.local.props` and fill in the Client ID (without one, the app offers token sign-in only).
 
-Releases are built locally: after pushing a `vX.Y.Z` tag, run `scripts/package.sh --upload vX.Y.Z` on each OS (Git Bash on Windows) to add its installer to a draft release, then publish the draft once all three are there.
+Releases are cut by pushing a `vX.Y.Z` tag (`.github/workflows/release.yml` builds the installers for all three OSes and publishes them together).
 
 ### Adding a built-in tool
 

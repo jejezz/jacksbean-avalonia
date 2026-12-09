@@ -66,7 +66,7 @@ dotnet run --project src/JackBean.App               # --home --settings --about 
 
 구조와 규약은 [CLAUDE.md](CLAUDE.md), 계획과 결정은 [ROADMAP.md](ROADMAP.md)를 보세요. 직접 빌드에서 브라우저 로그인을 켜려면 GitHub OAuth App(*Device Flow* 켜기)을 등록하고 `Directory.Build.local.props.example`을 `Directory.Build.local.props`로 복사해 Client ID를 채우세요(없으면 토큰 입력 로그인만 보입니다).
 
-릴리스는 로컬에서 만듭니다. `vX.Y.Z` 태그를 푸시한 뒤 OS마다 `scripts/package.sh --upload vX.Y.Z`(Windows는 Git Bash)를 실행해 초안 릴리스에 설치 파일을 올리고, 세 OS가 모두 올라가면 초안을 게시합니다.
+릴리스는 `vX.Y.Z` 태그를 푸시하면 만들어집니다(`.github/workflows/release.yml`이 세 OS의 설치 파일을 빌드해 한꺼번에 게시합니다).
 
 ### 내장 도구 더하기
 
