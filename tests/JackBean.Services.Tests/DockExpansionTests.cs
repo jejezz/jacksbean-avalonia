@@ -47,5 +47,19 @@ public class DockExpansionTests
         e.ShrinkSoon(); time.Advance(TimeSpan.FromSeconds(2));
         Assert.Equal([true, false], log);             // 이미 줄었으면 다시 부르지 않는다
     }
-}
 
+    [Fact]
+    public void 바로_줄이면_기다리던_줄이기는_취소되고_다시_펼칠_수_있다()
+    {
+        var time = new FakeTime();
+        var log = new List<bool>();
+        using var e = new DockExpansion(log.Add, time: time);
+        e.ShrinkNow();
+        Assert.Empty(log);
+        e.Expand(); e.ShrinkSoon(); e.ShrinkNow();
+        Assert.Equal([true, false], log);
+        e.Expand();
+        time.Advance(TimeSpan.FromSeconds(2));
+        Assert.Equal([true, false, true], log);
+    }
+}

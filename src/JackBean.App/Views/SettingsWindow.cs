@@ -417,6 +417,19 @@ public sealed class SettingsWindow : Window
         };
         _refreshers.Add(() => pet.IsChecked = App.Settings.Value.PetEnabled);   // 펫·독 메뉴에서 바꿔도 따라간다
         page.Children.Add(pet);
+        void Friend(string label, Func<AppSettings, bool> read, Func<AppSettings, bool, AppSettings> write)
+        {
+            var friend = new ToggleSwitch { IsChecked = read(App.Settings.Value), IsEnabled = App.Settings.Value.PetEnabled, OnContent = label, OffContent = label };
+            friend.IsCheckedChanged += (_, _) =>
+            {
+                var on = friend.IsChecked == true;
+                if (on != read(App.Settings.Value)) App.Settings.Update(x => write(x, on));
+            };
+            _refreshers.Add(() => (friend.IsChecked, friend.IsEnabled) = (read(App.Settings.Value), App.Settings.Value.PetEnabled));
+            page.Children.Add(friend);
+        }
+        Friend(s.SettingsPetCat, x => x.PetCat, (x, on) => x with { PetCat = on });
+        Friend(s.SettingsPetDog, x => x.PetDog, (x, on) => x with { PetDog = on });
         page.Children.Add(Note(s.SettingsPetNote));
 
         if (App.Startup.IsSupported)

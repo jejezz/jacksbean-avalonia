@@ -394,9 +394,10 @@ public partial class DockWindow : Window
         _pickTimer.Stop();
         _movedTimer.Stop();
         _pickAsks = null; _pickApps = []; _suggestions = []; _last = [];
+        _hovering = _outsideDrag = false;   // 숨으면 "나갔다"는 이벤트가 오지 않는다
         Conceal();
         _guestAt = null;
-        _expansion.ShrinkSoon();   // 고르는 중에 숨겼으면 아직 "펼침"이다 — 다음에 다시 펼칠 수 있게
+        _expansion.ShrinkNow();   // 고르는 중에 숨겼으면 아직 "펼침"이다 — 곧바로 다른 펫 대신 나와도 제자리에서 다시 펼치게
         Render();
         GuestEnded?.Invoke();
     }

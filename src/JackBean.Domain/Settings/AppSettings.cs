@@ -108,6 +108,14 @@ public sealed record AppSettings
     [JsonPropertyName("pet_enabled")]
     public bool PetEnabled { get; set; } = true;   // init 이 아니다 — 아래 설명
 
+    /// <summary>고양이도 콩과 함께 돌아다닌다(기본 꺼짐). <see cref="PetEnabled"/> 가 꺼져 있으면 나오지 않는다.</summary>
+    [JsonPropertyName("pet_cat")]
+    public bool PetCat { get; init; }
+
+    /// <summary>강아지도 콩과 함께 돌아다닌다(기본 꺼짐). <see cref="PetEnabled"/> 가 꺼져 있으면 나오지 않는다.</summary>
+    [JsonPropertyName("pet_dog")]
+    public bool PetDog { get; init; }
+
     /// <summary>독에 한 번이라도 놓아 보았다 — 그 전에는 "콩에 끌어다 놓으세요" 팁만 보인다.</summary>
     [JsonPropertyName("dock_dropped_once")]
     public bool DockDroppedOnce { get; init; }

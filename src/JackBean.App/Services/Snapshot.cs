@@ -35,7 +35,8 @@ static class Snapshot
         // 창을 먼저 연 채로 설정을 바꿔서 "열린 창에 즉시 반영"도 함께 확인한다.
         App.OpenHome();
         var dock = App.Companion!.Anchor;
-        Pet.PetSprite.SavePoses(Path.Combine(dir, "pet-poses.png"));
+        foreach (var kind in Enum.GetValues<Domain.Pet.PetKind>())
+            Pet.PetSprite.SavePoses(kind, Path.Combine(dir, $"pet-poses-{kind.ToString().ToLowerInvariant()}.png"));
         SettingsWindow.Open(dock);
         Dialogs.AboutDialog.Open(dock);
         // 규칙 편집 창은 파일 형식 구역으로 열고, 예시 규칙 몇 개를 미리 넣는다(임시 HOME 이라 실제 정책은 건드리지 않는다).
@@ -115,19 +116,35 @@ static class Snapshot
             var w = companion.Anchor;
             log.Add($"{step}: {w.GetType().Name} visible={w.IsVisible} at={w.Position} size={w.Bounds.Size} work={w.Screens.Primary?.WorkingArea}");
         }
-        App.Settings.Update(x => x with { PetEnabled = true });
+        App.Settings.Update(x => x with { PetEnabled = true, PetCat = true, PetDog = true });
         await Task.Delay(2500);
         Note("roaming");
         Save(companion.Anchor, Path.Combine(dir, "pet-PetWindow.png"));
+        void NotePets(string step)
+        {
+            foreach (var kind in Enum.GetValues<Domain.Pet.PetKind>())
+                log.Add($"{step}: {kind} visible={companion.PetOf(kind).IsVisible} at={companion.PetOf(kind).Position}");
+        }
+        NotePets("roaming");
+        await Task.Delay(1500);
+        NotePets("1.5s later");
         var work = companion.Anchor.Screens.Primary!.WorkingArea;
         var scale = companion.Anchor.DesktopScaling;
-        companion.Serve(new Domain.Dock.DockPosition(work.X + 300 * scale, work.Bottom - 84 * scale, scale), [dir]);   // 폴더: 앱이 여럿이라 고르게 한다
+        companion.Serve(companion.PetOf(Domain.Pet.PetKind.Bean), new Domain.Dock.DockPosition(work.X + 300 * scale, work.Bottom - 84 * scale, scale), [dir]);   // 폴더: 앱이 여럿이라 고르게 한다
         await Task.Delay(1200);
         Note("choosing");
+        NotePets("bean served");
+        companion.Serve(companion.PetOf(Domain.Pet.PetKind.Cat), new Domain.Dock.DockPosition(work.Right - 40 * scale, work.Bottom - 84 * scale, scale), [dir]);   // 일하는 중에 고양이에게도 놓았다: 콩은 돌아오고 독이 옮겨 간다
+        await Task.Delay(1200);
+        Note("choosing for cat");
+        NotePets("cat served");
+        App.Settings.Update(x => x with { PetDog = false });
+        await Task.Delay(200);
+        NotePets("dog off");
         ((DockWindow)companion.Anchor).EndGuest();
         await Task.Delay(700);
         Note("cancelled");
-        companion.Serve(new Domain.Dock.DockPosition(work.X + 300 * scale, work.Bottom - 84 * scale, scale), [Path.Combine(dir, "Sample.cs")]);   // 바로 열린다
+        companion.Serve(companion.PetOf(Domain.Pet.PetKind.Bean), new Domain.Dock.DockPosition(work.X + 300 * scale, work.Bottom - 84 * scale, scale), [Path.Combine(dir, "Sample.cs")]);   // 바로 열린다
         await Task.Delay(1200);
         Note("opened");
         await Task.Delay(4500);
