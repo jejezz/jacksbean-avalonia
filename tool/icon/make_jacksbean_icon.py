@@ -89,13 +89,13 @@ def _draw(sc: float) -> tuple[Image.Image, float]:
     page = Image.new('RGBA', (SS, SS), (0, 0, 0, 0))
     d = ImageDraw.Draw(page)
     # 새싹: 줄기는 콩 뒤에서 나온다. 잎은 16px 에서도 초록 덩어리로 남게 크게.
-    line(d, curve((92, 84), (96, 68), (88, 57)), 8, LEAF_DARK)
-    leaf(d, (91, 59), (32, 45), (54, 25), (52, 69), LEAF_DARK)
-    leaf(d, (85, 59), (146, 43), (110, 13), (126, 72), LEAF_LIGHT)
+    line(d, curve((93, 84), (98, 64), (88, 48)), 8, LEAF_DARK)
+    leaf(d, (91, 50), (32, 36), (54, 16), (52, 60), LEAF_DARK)
+    leaf(d, (85, 50), (146, 34), (110, 4), (126, 63), LEAF_LIGHT)
     # 콩: 짙은 테두리 + 밝은 몸 + 반사광
-    ellipse(d, 86, 118, 79, 44, 0, BEAN)
-    ellipse(d, 85, 116, 72, 37, 0, BEAN_LIGHT)
-    ellipse(d, 36, 97, 12, 5.5, -28, SHINE)
+    ellipse(d, 89, 118, 86, 39, 0, BEAN)
+    ellipse(d, 88, 116.5, 79, 32.5, 0, BEAN_LIGHT)
+    ellipse(d, 34, 101, 12, 5, -24, SHINE)
     # 얼굴: 도장이 오른쪽 아래를 가리므로 왼쪽으로 치우친다.
     for ex in (52, 90):
         ellipse(d, ex, 110, 8.5, 11, 0, INK)
