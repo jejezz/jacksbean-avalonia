@@ -82,6 +82,10 @@ static class Snapshot
             settingsWindow.ShowBehavior();
             await Task.Delay(500);
             Save(settingsWindow, Path.Combine(dir, "behavior-SettingsWindow.png"));
+            App.Settings.Update(x => x with { PetEnabled = true, PetKind = Domain.Pet.PetKind.Cat });
+            await Task.Delay(500);
+            Save(settingsWindow, Path.Combine(dir, "behavior-pet-SettingsWindow.png"));
+            App.Settings.Update(x => x with { PetEnabled = false, PetKind = Domain.Pet.PetKind.Bean });
             App.Settings.Update(x => x with { SyncRepo = "octo/jacksbean-policy", SyncLastAt = DateTimeOffset.Now.AddMinutes(-3) });
             settingsWindow.ShowCode();
             await Task.Delay(500);
@@ -116,35 +120,27 @@ static class Snapshot
             var w = companion.Anchor;
             log.Add($"{step}: {w.GetType().Name} visible={w.IsVisible} at={w.Position} size={w.Bounds.Size} work={w.Screens.Primary?.WorkingArea}");
         }
-        App.Settings.Update(x => x with { PetEnabled = true, PetCat = true, PetDog = true });
+        App.Settings.Update(x => x with { PetEnabled = true });
         await Task.Delay(2500);
         Note("roaming");
         Save(companion.Anchor, Path.Combine(dir, "pet-PetWindow.png"));
-        void NotePets(string step)
+        foreach (var kind in new[] { Domain.Pet.PetKind.Cat, Domain.Pet.PetKind.Dog })   // 같은 창이 그 자리에서 바뀐다
         {
-            foreach (var kind in Enum.GetValues<Domain.Pet.PetKind>())
-                log.Add($"{step}: {kind} visible={companion.PetOf(kind).IsVisible} at={companion.PetOf(kind).Position}");
+            App.Settings.Update(x => x with { PetKind = kind });
+            await Task.Delay(400);
+            Note(kind.ToString());
+            log.Add($"pet windows: {((Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)Application.Current!.ApplicationLifetime!).Windows.Count(w => w is Pet.PetWindow)}");
+            Save(companion.Anchor, Path.Combine(dir, $"pet-PetWindow-{kind.ToString().ToLowerInvariant()}.png"));
         }
-        NotePets("roaming");
-        await Task.Delay(1500);
-        NotePets("1.5s later");
         var work = companion.Anchor.Screens.Primary!.WorkingArea;
         var scale = companion.Anchor.DesktopScaling;
-        companion.Serve(companion.PetOf(Domain.Pet.PetKind.Bean), new Domain.Dock.DockPosition(work.X + 300 * scale, work.Bottom - 84 * scale, scale), [dir]);   // 폴더: 앱이 여럿이라 고르게 한다
+        companion.Serve(new Domain.Dock.DockPosition(work.X + 300 * scale, work.Bottom - 84 * scale, scale), [dir]);   // 폴더: 앱이 여럿이라 고르게 한다
         await Task.Delay(1200);
         Note("choosing");
-        NotePets("bean served");
-        companion.Serve(companion.PetOf(Domain.Pet.PetKind.Cat), new Domain.Dock.DockPosition(work.Right - 40 * scale, work.Bottom - 84 * scale, scale), [dir]);   // 일하는 중에 고양이에게도 놓았다: 콩은 돌아오고 독이 옮겨 간다
-        await Task.Delay(1200);
-        Note("choosing for cat");
-        NotePets("cat served");
-        App.Settings.Update(x => x with { PetDog = false });
-        await Task.Delay(200);
-        NotePets("dog off");
         ((DockWindow)companion.Anchor).EndGuest();
         await Task.Delay(700);
         Note("cancelled");
-        companion.Serve(companion.PetOf(Domain.Pet.PetKind.Bean), new Domain.Dock.DockPosition(work.X + 300 * scale, work.Bottom - 84 * scale, scale), [Path.Combine(dir, "Sample.cs")]);   // 바로 열린다
+        companion.Serve(new Domain.Dock.DockPosition(work.X + 300 * scale, work.Bottom - 84 * scale, scale), [Path.Combine(dir, "Sample.cs")]);   // 바로 열린다
         await Task.Delay(1200);
         Note("opened");
         await Task.Delay(4500);

@@ -1,4 +1,4 @@
-// 화면을 돌아다니는 펫 한 마리(콩·고양이·강아지). 화면 전체를 덮는 투명 창 대신 펫만 한 작은 창을 옮긴다 — 덮개 창은 아래 앱의 클릭을 가로막고 전체를 다시 그려야 한다.
+// 화면을 돌아다니는 펫(콩·고양이·강아지 중 하나). 화면 전체를 덮는 투명 창 대신 펫만 한 작은 창을 옮긴다 — 덮개 창은 아래 앱의 클릭을 가로막고 전체를 다시 그려야 한다.
 // 움직임은 PetBrain, 그림은 PetSprite. 여기는 둘을 창 위치·마우스·OS 상태와 잇기만 한다.
 
 using System.Diagnostics;
@@ -13,6 +13,7 @@ using JackBean.Domain;
 using JackBean.Domain.Dock;
 using JackBean.Domain.Pet;
 using JackBean.Domain.Window;
+using JackBean.Services.Pet;
 
 namespace JackBean.App.Pet;
 
@@ -23,19 +24,21 @@ internal sealed class PetWindow : Window
     private const double DockSize = 84;
     private const double DragThreshold = 4;
     private static readonly TimeSpan LivelyFrame = TimeSpan.FromMilliseconds(33), CalmFrame = TimeSpan.FromMilliseconds(120);
+    private static readonly TimeSpan WindowsEvery = TimeSpan.FromMilliseconds(250), VitalsEvery = TimeSpan.FromSeconds(2);
 
-    private readonly PetKind _kind;
-    private readonly PetSenses _senses;
-    private readonly Action<PetWindow, DockPosition, IReadOnlyList<string>> _serve;
-    private readonly PetBrain _brain;
-    private readonly PetSprite _sprite;
+    private readonly Action<DockPosition, IReadOnlyList<string>> _serve;
+    private readonly PetBrain _brain = new(new Random());
+    private readonly PetSprite _sprite = new();
     private readonly DispatcherTimer _timer = new() { Interval = LivelyFrame };
     private readonly Stopwatch _clock = Stopwatch.StartNew();
-    private TimeSpan _last;
-    private int _seen;
-    private bool _placed;
+    private readonly IDesktopWindows _windows = DesktopWindowSources.Create();
+    private readonly SystemVitals _vitals = new();
+    private TimeSpan _last, _windowsAt = TimeSpan.MinValue, _vitalsAt = TimeSpan.MinValue;
+    private bool _reading, _placed;
 
-    private readonly MenuItem _home = new(), _settings = new(), _about = new(), _stay = new(), _sendHome = new(), _hide = new(), _quit = new();
+    private readonly MenuItem _home = new(), _settings = new(), _about = new(), _change = new(), _stay = new(), _hide = new(), _quit = new();
+
+    private readonly Dictionary<PetKind, MenuItem> _kinds = Enum.GetValues<PetKind>().ToDictionary(k => k, _ => new MenuItem { ToggleType = MenuItemToggleType.Radio });
 
     // 누르는 중: 잡은 곳(화면 좌표)과 그때 발에서 떨어진 거리. 조금이라도 끌면 집어 든 것이고, 그대로 떼면 쓰다듬은 것이다.
     private PixelPoint? _pressed;
@@ -44,12 +47,8 @@ internal sealed class PetWindow : Window
     private readonly Queue<(TimeSpan At, PixelPoint Point)> _trail = new();
 
     /// <param name="serve">파일을 받았다: 독이 설 자리와 경로.</param>
-    public PetWindow(PetKind kind, PetSenses senses, Action<PetWindow, DockPosition, IReadOnlyList<string>> serve)
+    public PetWindow(Action<DockPosition, IReadOnlyList<string>> serve)
     {
-        _kind = kind;
-        _senses = senses;
-        _brain = new PetBrain(new Random(), kind);
-        _sprite = new PetSprite(kind);
         _serve = serve;
         Title = AppIdentity.DisplayName;
         Width = Height = PetSprite.Canvas;
@@ -76,13 +75,13 @@ internal sealed class PetWindow : Window
         AddHandler(DragDrop.DragLeaveEvent, (_, _) => _brain.OfferFood(false));
         AddHandler(DragDrop.DropEvent, OnDrop);
 
-        ContextMenu = new ContextMenu { ItemsSource = new[] { _home, _settings, _about, _stay, _sendHome, _hide, _quit } };
-        _sendHome.IsVisible = kind != PetKind.Bean;   // 콩은 늘 있다
+        ContextMenu = new ContextMenu { ItemsSource = new[] { _change, _home, _settings, _about, _stay, _hide, _quit } };
+        _change.ItemsSource = _kinds.Values;
+        foreach (var (kind, item) in _kinds) item.Click += (_, _) => App.Settings.Update(x => x with { PetKind = kind });
         _home.Click += (_, _) => App.OpenHome();
         _settings.Click += (_, _) => SettingsWindow.Open(this);
         _about.Click += (_, _) => Dialogs.AboutDialog.Open(this);
         _stay.Click += (_, _) => App.Settings.Update(x => x with { PetEnabled = false });
-        _sendHome.Click += (_, _) => App.Settings.Update(x => _kind == PetKind.Cat ? x with { PetCat = false } : x with { PetDog = false });
         _hide.Click += (_, _) => App.ToggleDock();
         _quit.Click += (_, _) => App.Quit();
         Strings.Changed += () => Dispatcher.UIThread.Post(UpdateMenuText);
@@ -92,13 +91,25 @@ internal sealed class PetWindow : Window
     private void UpdateMenuText()
     {
         var s = Strings.Current;
+        _change.Header = s.PetMenuChange;
+        _kinds[PetKind.Bean].Header = s.PetBean;
+        _kinds[PetKind.Cat].Header = s.PetCat;
+        _kinds[PetKind.Dog].Header = s.PetDog;
         _home.Header = s.DockMenuOpenWindow;
         _settings.Header = s.SettingsTooltip;
         _about.Header = s.AboutTooltip;
         _stay.Header = s.PetMenuUseDock;
-        _sendHome.Header = _kind == PetKind.Cat ? s.PetMenuSendCatHome : s.PetMenuSendDogHome;
         _hide.Header = s.TrayHidePet;
         _quit.Header = s.DockMenuQuit;
+    }
+
+    /// <summary>있던 자리에서 모습과 성격만 바꾼다. 나와 있었으면 반가워한다.</summary>
+    public void Become(PetKind kind)
+    {
+        foreach (var (k, item) in _kinds) item.IsChecked = k == kind;
+        if (_brain.Kind == kind) return;
+        _brain.Kind = _sprite.Kind = kind;
+        if (IsVisible) _brain.Pet();
     }
 
     public void Appear()
@@ -106,11 +117,11 @@ internal sealed class PetWindow : Window
         if (IsVisible) return;
         if (!_placed && Screens.Primary is { } screen)
         {
-            // 처음에는 주 모니터 위쪽에서 떨어진다(겹치지 않게 종류마다 다른 자리).
+            // 처음에는 주 모니터 위쪽에서 떨어진다.
             _placed = true;
             var work = screen.WorkingArea;
             _brain.SetLedges(PetTerrain.Build([], WorkAreas(), BodySize * DesktopScaling));
-            _brain.PlaceAt(work.X + work.Width * (0.75 - 0.12 * (int)_kind), work.Y + work.Height * 0.25);
+            _brain.PlaceAt(work.X + work.Width * 0.75, work.Y + work.Height * 0.25);
             MoveToBrain();
         }
         Show();
@@ -137,7 +148,7 @@ internal sealed class PetWindow : Window
         var now = _clock.Elapsed;
         var dt = Math.Min((now - _last).TotalSeconds, 0.1);   // 잠들었다 깨어나도 한 번에 멀리 가지 않게
         _last = now;
-        Look();
+        ReadDesktop(now);
         // 메뉴나 정보 창이 붙어 있는 동안은 가만히 있는다(붙은 창이 끌려다닌다).
         if (ContextMenu?.IsOpen != true && OwnedWindows.Count == 0)
         {
@@ -160,14 +171,24 @@ internal sealed class PetWindow : Window
     private List<RectD> WorkAreas() =>
         [.. Screens.All.Select(s => new RectD(s.WorkingArea.X, s.WorkingArea.Y, s.WorkingArea.Width, s.WorkingArea.Height))];
 
-    /// <summary>함께 쓰는 감각에서 새로 읽은 것이 있으면 받아 온다. 설 수 있는 선은 모니터 배율에 따라 달라 펫마다 만든다.</summary>
-    private void Look()
+    /// <summary>창 목록과 CPU·배터리를 UI 스레드 밖에서 읽는다. 앞의 읽기가 끝나기 전에는 또 읽지 않는다.</summary>
+    private async void ReadDesktop(TimeSpan now)
     {
-        _senses.Refresh();
-        if (_seen == _senses.Version) return;
-        _seen = _senses.Version;
-        _brain.SetLedges(PetTerrain.Build(_senses.Windows, WorkAreas(), BodySize * DesktopScaling));
-        if (_senses.Vitals is { } vitals) _brain.Observe(vitals);
+        if (_reading || (_windowsAt != TimeSpan.MinValue && now - _windowsAt < WindowsEvery)) return;
+        _reading = true;
+        _windowsAt = now;
+        var readVitals = _vitalsAt == TimeSpan.MinValue || now - _vitalsAt >= VitalsEvery;
+        if (readVitals) _vitalsAt = now;
+        var areas = WorkAreas();
+        var size = BodySize * DesktopScaling;
+        try
+        {
+            var (ledges, vitals) = await Task.Run(() =>
+                (PetTerrain.Build(_windows.Read(), areas, size), readVitals ? _vitals.Read() : (PetVitals?)null));
+            _brain.SetLedges(ledges);
+            if (vitals is { } v) _brain.Observe(v);
+        }
+        finally { _reading = false; }
     }
 
     // ── 마우스 ──────────────────────────────────────────────────────────────────────
@@ -224,6 +245,6 @@ internal sealed class PetWindow : Window
         if (paths.Count == 0) return;
         var scale = DesktopScaling;
         var at = new DockPosition(_brain.X + DockSize / 2 * scale, _brain.Y - DockSize * scale, scale);
-        Dispatcher.UIThread.Post(() => _serve(this, at, paths));   // 드롭 처리가 끝난 뒤에 이 창을 숨긴다
+        Dispatcher.UIThread.Post(() => _serve(at, paths));   // 드롭 처리가 끝난 뒤에 이 창을 숨긴다
     }
 }

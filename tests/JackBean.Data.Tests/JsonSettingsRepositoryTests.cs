@@ -1,5 +1,6 @@
 using JackBean.Data;
 using JackBean.Domain.Dock;
+using JackBean.Domain.Pet;
 using JackBean.Domain.Settings;
 using JackBean.Domain.Theme;
 using JackBean.Domain.Window;
@@ -42,14 +43,17 @@ public class JsonSettingsRepositoryTests : IDisposable
     }
 
     [Fact]
-    public void 고양이와_강아지는_기본이_꺼짐이고_따로_저장된다()
+    public void 펫의_모습은_기본이_콩이고_고른_것_하나가_저장된다()
     {
-        Assert.False(Repo().Load().PetCat);
-        Assert.False(Repo().Load().PetDog);
-        Repo().Save(new AppSettings { PetCat = true });
-        Assert.True(Repo().Load().PetCat);
-        Assert.False(Repo().Load().PetDog);
-        Assert.Contains("\"pet_cat\": true", File.ReadAllText(File_));
+        Assert.Equal(PetKind.Bean, Repo().Load().PetKind);
+        Repo().Save(new AppSettings { PetKind = PetKind.Cat });
+        Assert.Equal(PetKind.Cat, Repo().Load().PetKind);
+        Assert.Contains("\"pet_kind\": \"cat\"", File.ReadAllText(File_));
+        File.WriteAllText(File_, """{ "pet_cat": true, "pet_dog": true }""");   // v0.5.0 의 키는 무시한다
+        Assert.Equal(PetKind.Bean, Repo().Load().PetKind);
+        Assert.True(Repo().Load().PetEnabled);
+        File.WriteAllText(File_, """{ "pet_kind": "dragon" }""");                // 모르는 값은 콩
+        Assert.Equal(PetKind.Bean, Repo().Load().PetKind);
     }
 
     [Fact]

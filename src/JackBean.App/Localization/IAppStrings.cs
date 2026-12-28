@@ -207,10 +207,10 @@ public interface IAppStrings
     string SettingsPet { get; }
     string SettingsPetToggle { get; }
     string SettingsPetNote { get; }
-    string SettingsPetCat { get; }
-    string SettingsPetDog { get; }
-    string PetMenuSendCatHome { get; }
-    string PetMenuSendDogHome { get; }
+    string PetBean { get; }
+    string PetCat { get; }
+    string PetDog { get; }
+    string PetMenuChange { get; }
     string DockMenuUsePet { get; }
     string PetMenuUseDock { get; }
     string TrayHidePet { get; }

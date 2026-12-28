@@ -141,7 +141,7 @@ public class PetTests
     {
         (double Walk, double Sleep) Life(PetKind kind)
         {
-            var pet = new PetBrain(new Random(3), kind);
+            var pet = new PetBrain(new Random(3)) { Kind = kind };
             pet.SetLedges(Terrain());
             pet.PlaceAt(500, 100);
             int walk = 0, sleep = 0, all = 0;
@@ -157,6 +157,15 @@ public class PetTests
         var (bean, cat, dog) = (Life(PetKind.Bean), Life(PetKind.Cat), Life(PetKind.Dog));
         Assert.True(cat.Sleep > bean.Sleep && cat.Sleep > dog.Sleep);
         Assert.True(dog.Walk > bean.Walk && bean.Walk > cat.Walk);
+    }
+
+    [Fact]
+    public void 모습을_바꿔도_있던_자리에_그대로_있다()
+    {
+        var pet = Landed(Terrain(Win(7, 200, 300, 600, 300)));
+        var before = (pet.X, pet.Y, pet.Action, pet.OnWindow);
+        pet.Kind = PetKind.Cat;
+        Assert.Equal(before, (pet.X, pet.Y, pet.Action, pet.OnWindow));
     }
 
     [Theory]

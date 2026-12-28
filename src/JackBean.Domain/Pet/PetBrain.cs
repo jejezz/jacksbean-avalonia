@@ -6,12 +6,11 @@ public enum PetAction { Walk, Sit, Sleep, Jump, Fall, Held, Happy, Eat }
 /// 펫의 움직임. 화면도 시계도 모르고, <see cref="Step"/> 에 흐른 시간을 넣으면 한 걸음 나아간다(시험은 씨앗을 정한 <see cref="Random"/> 으로).
 /// <see cref="X"/> 는 몸의 가로 가운데, <see cref="Y"/> 는 발바닥. 단위는 데스크톱 좌표이고 속도·크기에는 <see cref="Scale"/> 을 곱한다.
 /// </summary>
-public sealed class PetBrain(Random random, PetKind kind = PetKind.Bean)
+public sealed class PetBrain(Random random)
 {
     private const double WalkSpeed = 36, RunSpeed = 130, TiredSpeed = 16, Gravity = 1500, MaxFall = 1400, MaxThrow = 1200;
     private const double HappySeconds = 1.3;
 
-    private readonly PetNature _nature = PetNature.Of(kind);
     private IReadOnlyList<Ledge> _ledges = [];
     private Ledge? _ground;
     private double _left;                 // 지금 행동의 남은 시간
@@ -25,6 +24,8 @@ public sealed class PetBrain(Random random, PetKind kind = PetKind.Bean)
     public double Scale { get; set; } = 1;
     public PetAction Action { get; private set; } = PetAction.Fall;
     public PetMood Mood { get; private set; }
+    /// <summary>바꿔도 있던 자리에서 하던 일을 이어서 한다 — 다음에 할 일부터 새 성격을 따른다.</summary>
+    public PetKind Kind { get; set; }
     /// <summary>바라보는 쪽: 오른쪽 1, 왼쪽 -1.</summary>
     public int Facing { get; private set; } = 1;
     /// <summary>창 가장자리에 있다(바닥이 아니다) — 앉을 때 다리를 아래로 늘어뜨린다.</summary>
@@ -103,7 +104,8 @@ public sealed class PetBrain(Random random, PetKind kind = PetKind.Bean)
         }
     }
 
-    private double Speed => Scale * _nature.Pace * Mood switch { PetMood.Hot => RunSpeed, PetMood.Tired => TiredSpeed, PetMood.Charging => WalkSpeed * 1.5, _ => WalkSpeed };
+    private PetNature Nature => PetNature.Of(Kind);
+    private double Speed => Scale * Nature.Pace * Mood switch { PetMood.Hot => RunSpeed, PetMood.Tired => TiredSpeed, PetMood.Charging => WalkSpeed * 1.5, _ => WalkSpeed };
 
     private void Walk(double dt)
     {
@@ -195,7 +197,7 @@ public sealed class PetBrain(Random random, PetKind kind = PetKind.Bean)
             PetMood.Hot => (0.75, 0.20, 0.05),
             PetMood.Tired => (0.15, 0.00, 0.25),
             PetMood.Charging => (0.45, 0.35, 0.20),
-            _ => (_nature.Walk, _nature.Jump, _nature.Sit),
+            _ => (Nature.Walk, Nature.Jump, Nature.Sit),
         };
         var roll = random.NextDouble();
         if (roll < walk) StartWalk();
