@@ -22,8 +22,9 @@ import generate_icons as gi  # noqa: E402
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / 'src/JackBean.App/Assets'
 
-SS = 4096            # 그리는 캔버스 (180 단위 좌표 → SS)
-K = SS / 180
+UNITS = 220          # 그리는 좌표. 규약은 180 이지만 세로로 긴 콩이 들어가게 넓혔다(마지막에 캔버스에 맞추므로 결과 크기는 같다)
+SS = 4096            # 그리는 캔버스 (UNITS → SS)
+K = SS / UNITS
 WHITE = (255, 255, 255, 255)
 BEAN = (0xA8, 0x5B, 0x24, 255)       # 갈색(도장 테두리·발자국도 같은 색)
 BEAN_LIGHT = (0xC9, 0x7F, 0x42, 255)
@@ -58,7 +59,7 @@ def paw(d, cx, cy, s, fill) -> None:
 
 
 def curve(p0, p1, p2, n: int = 60) -> list[tuple[float, float]]:
-    """2차 베지어 곡선 위의 점들(180 좌표)."""
+    """2차 베지어 곡선 위의 점들(UNITS 좌표)."""
     out = []
     for i in range(n + 1):
         t = i / n
@@ -90,24 +91,24 @@ def _draw(sc: float) -> tuple[Image.Image, float]:
     page = Image.new('RGBA', (SS, SS), (0, 0, 0, 0))
     d = ImageDraw.Draw(page)
     # 새싹: 줄기는 콩 뒤에서 나온다. 잎은 16px 에서도 초록 덩어리로 남게 크게.
-    line(d, curve((79, 52), (83, 42), (76, 33)), 8, LEAF_DARK)
-    leaf(d, (79, 35), (24, 27), (44, 6), (43, 46), LEAF_DARK)
-    leaf(d, (73, 35), (131, 24), (97, -5), (111, 49), LEAF_LIGHT)
+    line(d, curve((97, 66), (102, 49), (92, 34)), 8, LEAF_DARK)
+    leaf(d, (95, 36), (37, 28), (58, 6), (57, 48), LEAF_DARK)
+    leaf(d, (89, 36), (150, 24), (114, -6), (129, 51), LEAF_LIGHT)
     # 세로로 긴 콩: 짙은 테두리 + 밝은 몸 + 반사광
-    ellipse(d, 80, 109, 53, 66, 0, BEAN)
-    ellipse(d, 79, 108, 46.5, 59.5, 0, BEAN_LIGHT)
-    ellipse(d, 51, 72, 12, 5.3, -54, SHINE)
+    ellipse(d, 96, 132, 45, 76, 0, BEAN)
+    ellipse(d, 95, 131, 38.5, 69.5, 0, BEAN_LIGHT)
+    ellipse(d, 72, 89, 12, 5, -62, SHINE)
     # 얼굴: 도장이 오른쪽 아래를 가리므로 조금 위, 왼쪽으로 치우친다.
-    for ex in (58, 94):
-        ellipse(d, ex, 98, 9, 12, 0, INK)
-        circle(d, ex + 2.9, 93, 3.3, WHITE)
-    line(d, curve((66.5, 116), (76, 128), (85.5, 116)), 5, INK)
-    page = page.rotate(6, resample=Image.BICUBIC, center=(90 * K, 90 * K))  # -6° (반시계)
+    for ex in (78, 110):
+        ellipse(d, ex, 119, 9, 12, 0, INK)
+        circle(d, ex + 2.9, 114, 3.3, WHITE)
+    line(d, curve((84, 138), (93.5, 150), (103, 138)), 5, INK)
+    page = page.rotate(6, resample=Image.BICUBIC, center=(UNITS / 2 * K, UNITS / 2 * K))  # -6° (반시계)
 
     d = ImageDraw.Draw(page)
-    circle(d, 136, 140, 32 * sc, BEAN)
-    circle(d, 136, 140, 28 * sc, WHITE)
-    paw(d, 136, 140 + 3 * sc, 0.8 * sc, BEAN)
+    circle(d, 150, 168, 32 * sc, BEAN)
+    circle(d, 150, 168, 28 * sc, WHITE)
+    paw(d, 150, 168 + 3 * sc, 0.8 * sc, BEAN)
     art = page.crop(page.getbbox())
     scale = min(gi.MASTER / art.width, HEIGHT * gi.MASTER / art.height)
     return (gi.centre(Image.new('RGBA', (gi.MASTER, gi.MASTER), (0, 0, 0, 0)), gi.fit(art, round(max(art.size) * scale))),
