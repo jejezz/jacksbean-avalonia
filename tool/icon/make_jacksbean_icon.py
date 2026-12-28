@@ -32,7 +32,7 @@ INK = (0x33, 0x1C, 0x0C, 255)
 LEAF_DARK = (0x2E, 0x8B, 0x47, 255)
 LEAF_LIGHT = (0x56, 0xC1, 0x5B, 255)
 CREAM = (0xF3, 0xEE, 0xE8)
-HEIGHT = 0.91        # 모양+도장의 높이(캔버스 비율). 세로로 긴 모양이라 폭이 아니라 높이가 크기를 정한다
+HEIGHT = 0.96        # 모양+도장의 높이(캔버스 비율). 세로로 긴 모양이라 폭이 아니라 높이가 크기를 정한다. 규약(약 91%)보다 조금 가득 채운다(사용자 결정)
 STAMP_PX = 388.5     # 도장 바깥 지름(마스터 1024px 기준). 모든 앱이 같다 (conventions/icons.md)
 
 
@@ -90,18 +90,18 @@ def _draw(sc: float) -> tuple[Image.Image, float]:
     page = Image.new('RGBA', (SS, SS), (0, 0, 0, 0))
     d = ImageDraw.Draw(page)
     # 새싹: 줄기는 콩 뒤에서 나온다. 잎은 16px 에서도 초록 덩어리로 남게 크게.
-    line(d, curve((80, 60), (85, 48), (77, 39)), 8, LEAF_DARK)
-    leaf(d, (80, 41), (22, 30), (44, 9), (42, 51), LEAF_DARK)
-    leaf(d, (74, 41), (134, 27), (98, -3), (114, 54), LEAF_LIGHT)
+    line(d, curve((79, 52), (83, 42), (76, 33)), 8, LEAF_DARK)
+    leaf(d, (79, 35), (24, 27), (44, 6), (43, 46), LEAF_DARK)
+    leaf(d, (73, 35), (131, 24), (97, -5), (111, 49), LEAF_LIGHT)
     # 세로로 긴 콩: 짙은 테두리 + 밝은 몸 + 반사광
-    ellipse(d, 78, 113, 49, 60, 0, BEAN)
-    ellipse(d, 77, 112, 42.5, 53.5, 0, BEAN_LIGHT)
-    ellipse(d, 52, 80, 11, 5, -50, SHINE)
+    ellipse(d, 80, 109, 53, 66, 0, BEAN)
+    ellipse(d, 79, 108, 46.5, 59.5, 0, BEAN_LIGHT)
+    ellipse(d, 51, 72, 12, 5.3, -54, SHINE)
     # 얼굴: 도장이 오른쪽 아래를 가리므로 조금 위, 왼쪽으로 치우친다.
-    for ex in (57, 91):
-        ellipse(d, ex, 103, 8, 10.5, 0, INK)
-        circle(d, ex + 2.6, 98.7, 2.9, WHITE)
-    line(d, curve((65, 119), (74, 130), (83, 119)), 4.5, INK)
+    for ex in (58, 94):
+        ellipse(d, ex, 98, 9, 12, 0, INK)
+        circle(d, ex + 2.9, 93, 3.3, WHITE)
+    line(d, curve((66.5, 116), (76, 128), (85.5, 116)), 5, INK)
     page = page.rotate(6, resample=Image.BICUBIC, center=(90 * K, 90 * K))  # -6° (반시계)
 
     d = ImageDraw.Draw(page)
@@ -126,9 +126,9 @@ def main() -> None:
     glyph.save(gi.ICON_DIR / 'source_glyph.png')
 
     gi.gradient = cream_plate      # 판 색: 크림 단색
-    # gi 의 함수는 긴 변을 이 값에 맞춘다. 규약 값(620·0.80·1.0)은 긴 변이 캔버스를 채울 때의 값이라 채운 비율을 곱한다.
+    # gi 의 함수는 긴 변을 이 값에 맞춘다. 기준 값(730·0.80·1.0 — 730 은 daylight-commander 와 같다)은 긴 변이 캔버스를 채울 때의 값이라 채운 비율을 곱한다.
     fill = max(box[2] - box[0], box[3] - box[1]) / gi.MASTER
-    gi.MAC_GLYPH = round(620 * fill)
+    gi.MAC_GLYPH = round(730 * fill)
     gi.DESKTOP_GLYPH_FRACTION = 0.80 * fill
     gi.WINDOWS_GLYPH_FRACTION = 1.0 * fill
 
