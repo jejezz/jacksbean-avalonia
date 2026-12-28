@@ -207,7 +207,11 @@ public sealed class KoreanStrings : IAppStrings
     public string SettingsHotkeyNote => "어느 앱에 있어도 눌립니다. 다른 앱이 같은 단축키를 쓰고 있으면 켜지지 않습니다.";
     public string SettingsPet => "화면 펫";
     public string SettingsPetToggle => "콩이 화면을 돌아다니기";
-    public string SettingsPetNote => "열린 창의 가장자리에 앉고, CPU 가 바쁘면 땀 흘리며 뛰고, 배터리가 적으면 잡니다. 끄면 콩이 한자리에 떠 있는 독으로 돌아갑니다. 파일을 놓아 여는 것은 어느 쪽이든 됩니다.";
+    public string SettingsPetNote => "열린 창의 가장자리에 앉고, CPU 가 바쁘면 땀 흘리며 뛰고, 배터리가 적으면 잡니다. 끄면 모두 들어가고 콩이 한자리에 떠 있는 독으로 돌아갑니다. 파일은 콩·고양이·강아지·독 어디에 놓아도 열립니다.";
+    public string SettingsPetCat => "고양이도 함께";
+    public string SettingsPetDog => "강아지도 함께";
+    public string PetMenuSendCatHome => "고양이 들여보내기";
+    public string PetMenuSendDogHome => "강아지 들여보내기";
     public string DockMenuUsePet => "돌아다니게 하기";
     public string PetMenuUseDock => "한자리에 두기";
     public string TrayHidePet => "펫 숨기기";

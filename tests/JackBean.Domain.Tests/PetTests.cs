@@ -136,6 +136,40 @@ public class PetTests
         Assert.Equal(PetAction.Fall, pet.Action);
     }
 
+    [Fact]
+    public void 고양이는_더_자고_강아지는_더_걷는다()
+    {
+        (double Walk, double Sleep) Life(PetKind kind)
+        {
+            var pet = new PetBrain(new Random(3), kind);
+            pet.SetLedges(Terrain());
+            pet.PlaceAt(500, 100);
+            int walk = 0, sleep = 0, all = 0;
+            Run(pet, 20000, () =>
+            {
+                all++;
+                if (pet.Action == PetAction.Walk) walk++;
+                if (pet.Action == PetAction.Sleep) sleep++;
+                Assert.InRange(pet.X, 0, 1000);
+            });
+            return ((double)walk / all, (double)sleep / all);
+        }
+        var (bean, cat, dog) = (Life(PetKind.Bean), Life(PetKind.Cat), Life(PetKind.Dog));
+        Assert.True(cat.Sleep > bean.Sleep && cat.Sleep > dog.Sleep);
+        Assert.True(dog.Walk > bean.Walk && bean.Walk > cat.Walk);
+    }
+
+    [Theory]
+    [InlineData(PetKind.Bean)]
+    [InlineData(PetKind.Cat)]
+    [InlineData(PetKind.Dog)]
+    public void 성격의_확률은_합쳐서_1_을_넘지_않는다(PetKind kind)
+    {
+        var n = PetNature.Of(kind);
+        Assert.InRange(n.Walk + n.Jump + n.Sit, 0.5, 0.99);   // 나머지는 자기
+        Assert.True(n.Pace > 0);
+    }
+
     [Theory]
     [InlineData(PetMood.Normal, 0.60, null, false, PetMood.Normal)]
     [InlineData(PetMood.Normal, 0.75, null, false, PetMood.Hot)]

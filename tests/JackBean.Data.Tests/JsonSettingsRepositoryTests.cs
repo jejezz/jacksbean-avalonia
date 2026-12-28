@@ -42,6 +42,17 @@ public class JsonSettingsRepositoryTests : IDisposable
     }
 
     [Fact]
+    public void 고양이와_강아지는_기본이_꺼짐이고_따로_저장된다()
+    {
+        Assert.False(Repo().Load().PetCat);
+        Assert.False(Repo().Load().PetDog);
+        Repo().Save(new AppSettings { PetCat = true });
+        Assert.True(Repo().Load().PetCat);
+        Assert.False(Repo().Load().PetDog);
+        Assert.Contains("\"pet_cat\": true", File.ReadAllText(File_));
+    }
+
+    [Fact]
     public void 전역_단축키는_기본이_꺼짐이고_저장한_값을_읽는다()
     {
         Assert.False(new AppSettings().GlobalHotkey);   // 다른 앱과 겹칠 수 있어 사용자가 켠다
