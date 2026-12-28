@@ -204,6 +204,13 @@ public interface IAppStrings
     string SettingsHotkey { get; }
     string SettingsHotkeyToggle(string combo);
     string SettingsHotkeyNote { get; }
+    string SettingsPet { get; }
+    string SettingsPetToggle { get; }
+    string SettingsPetNote { get; }
+    string DockMenuUsePet { get; }
+    string PetMenuUseDock { get; }
+    string TrayHidePet { get; }
+    string TrayShowPet { get; }
     string SettingsTips { get; }
     string SettingsTipsToggle { get; }
     string SettingsTipsNote { get; }

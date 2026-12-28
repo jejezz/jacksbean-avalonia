@@ -4,7 +4,7 @@ using Avalonia.Platform;
 using Avalonia.Threading;
 using JackBean.App.Notifications;
 using JackBean.App.Views;
-using JackBean.App.Windows;
+using JackBean.App.Pet;
 using JackBean.Domain;
 using JackBean.Services.Hotkeys;
 
@@ -16,7 +16,7 @@ namespace JackBean.App.Tray;
 /// </summary>
 internal sealed class TrayService : IDisposable
 {
-    private readonly DockWindow _dock;
+    private readonly Companion _companion;
     private readonly TrayIcon _icon;
     private readonly NativeMenuItem _toggle = new();
     private readonly NativeMenuItem _home = new();
@@ -25,9 +25,9 @@ internal sealed class TrayService : IDisposable
     private readonly NativeMenuItem _tip = new();
     private readonly NativeMenuItem _quit = new();
 
-    public TrayService(Application app, DockWindow dock)
+    public TrayService(Application app, Companion companion)
     {
-        _dock = dock;
+        _companion = companion;
         // 독과 같은 "새싹이 난 콩". 알림 영역에서는 작게 보이니 윤곽이 또렷한 이 그림을 쓴다.
         using var png = AssetLoader.Open(new Uri("avares://JacksBean/Assets/dock_icon.png"));
         _icon = new TrayIcon { Icon = new WindowIcon(png), ToolTipText = AppIdentity.DisplayName, IsVisible = true };
@@ -36,13 +36,13 @@ internal sealed class TrayService : IDisposable
 
         _toggle.Click += (_, _) => App.ToggleDock();
         _home.Click += (_, _) => App.OpenHome();
-        _settings.Click += (_, _) => SettingsWindow.Open(_dock);
-        _about.Click += (_, _) => Dialogs.AboutDialog.Open(_dock);
+        _settings.Click += (_, _) => SettingsWindow.Open(_companion.Anchor);
+        _about.Click += (_, _) => Dialogs.AboutDialog.Open(_companion.Anchor);
         _tip.Click += (_, _) => App.ShowTip(atStartup: false);
         _quit.Click += (_, _) => App.Quit();
 
         TrayIcon.SetIcons(app, new TrayIcons { _icon });
-        _dock.PropertyChanged += (_, e) => { if (e.Property == Visual.IsVisibleProperty) UpdateText(); };
+        _companion.Changed += UpdateText;
         Strings.Changed += () => Dispatcher.UIThread.Post(UpdateText);
         UpdateText();
     }
@@ -50,7 +50,13 @@ internal sealed class TrayService : IDisposable
     private void UpdateText()
     {
         var s = Strings.Current;
-        _toggle.Header = _dock.IsVisible ? s.TrayHideDock : s.TrayShowDock;
+        _toggle.Header = (App.Settings.Value.PetEnabled, _companion.IsHidden) switch
+        {
+            (true, false) => s.TrayHidePet,
+            (true, true) => s.TrayShowPet,
+            (false, false) => s.TrayHideDock,
+            _ => s.TrayShowDock,
+        };
         _home.Header = s.DockMenuOpenWindow;
         _settings.Header = s.SettingsTooltip;
         _about.Header = s.AboutTooltip;

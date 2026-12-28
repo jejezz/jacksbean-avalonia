@@ -104,6 +104,10 @@ public sealed record AppSettings
     [JsonPropertyName("startup_tips_next")]
     public int StartupTipsNext { get; init; }
 
+    /// <summary>콩이 독 대신 화면을 돌아다니는 펫이 된다(기본 켜짐). 끄면 한자리에 떠 있는 독.</summary>
+    [JsonPropertyName("pet_enabled")]
+    public bool PetEnabled { get; set; } = true;   // init 이 아니다 — 아래 설명
+
     /// <summary>독에 한 번이라도 놓아 보았다 — 그 전에는 "콩에 끌어다 놓으세요" 팁만 보인다.</summary>
     [JsonPropertyName("dock_dropped_once")]
     public bool DockDroppedOnce { get; init; }

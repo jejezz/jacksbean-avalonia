@@ -32,7 +32,7 @@ internal static class Snackbar
     public static void Show(Notification notification, string? actionLabel = null, Action? action = null)
     {
         if (!Dispatcher.UIThread.CheckAccess()) { Dispatcher.UIThread.Post(() => Show(notification, actionLabel, action)); return; }
-        if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop) return;
+        if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime) return;
         if (!Gate.Accept(notification)) return;
 
         _current?.Close();
@@ -40,6 +40,6 @@ internal static class Snackbar
         _current = window;
         window.Closed += (_, _) => { if (ReferenceEquals(_current, window)) _current = null; };
         window.Show();
-        window.PlaceNear(desktop.MainWindow); // 독
+        window.PlaceNear(App.Companion?.Anchor); // 펫이나 독
     }
 }

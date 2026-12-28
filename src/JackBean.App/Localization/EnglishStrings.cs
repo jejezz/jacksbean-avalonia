@@ -205,6 +205,13 @@ public sealed class EnglishStrings : IAppStrings
     public string SettingsHotkey => "Global shortcut";
     public string SettingsHotkeyToggle(string combo) => $"Hide or show the dock with {combo}";
     public string SettingsHotkeyNote => "Works from any app. It won't turn on if another app already uses the same shortcut.";
+    public string SettingsPet => "Screen pet";
+    public string SettingsPetToggle => "Let the bean roam the screen";
+    public string SettingsPetNote => "It sits on the edges of open windows, runs and sweats when the CPU is busy, and naps when the battery is low. Turn it off to keep the bean in one place as a dock. Dropping files works either way.";
+    public string DockMenuUsePet => "Let It Roam";
+    public string PetMenuUseDock => "Keep It in One Place";
+    public string TrayHidePet => "Hide Pet";
+    public string TrayShowPet => "Show Pet";
     public string SettingsTips => "Tips";
     public string SettingsTipsToggle => "Show a tip at startup";
     public string SettingsTipsNote => "Not shown when the app starts automatically at sign-in. Choose Show a Tip in the dock menu any time.";
