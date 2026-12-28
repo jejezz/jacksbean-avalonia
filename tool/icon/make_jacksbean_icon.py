@@ -32,6 +32,7 @@ INK = (0x33, 0x1C, 0x0C, 255)
 LEAF_DARK = (0x2E, 0x8B, 0x47, 255)
 LEAF_LIGHT = (0x56, 0xC1, 0x5B, 255)
 CREAM = (0xF3, 0xEE, 0xE8)
+HEIGHT = 0.91        # 모양+도장의 높이(캔버스 비율). 세로로 긴 모양이라 폭이 아니라 높이가 크기를 정한다
 STAMP_PX = 388.5     # 도장 바깥 지름(마스터 1024px 기준). 모든 앱이 같다 (conventions/icons.md)
 
 
@@ -89,18 +90,18 @@ def _draw(sc: float) -> tuple[Image.Image, float]:
     page = Image.new('RGBA', (SS, SS), (0, 0, 0, 0))
     d = ImageDraw.Draw(page)
     # 새싹: 줄기는 콩 뒤에서 나온다. 잎은 16px 에서도 초록 덩어리로 남게 크게.
-    line(d, curve((93, 84), (98, 64), (88, 48)), 8, LEAF_DARK)
-    leaf(d, (91, 50), (32, 36), (54, 16), (52, 60), LEAF_DARK)
-    leaf(d, (85, 50), (146, 34), (110, 4), (126, 63), LEAF_LIGHT)
-    # 콩: 짙은 테두리 + 밝은 몸 + 반사광
-    ellipse(d, 89, 118, 86, 39, 0, BEAN)
-    ellipse(d, 88, 116.5, 79, 32.5, 0, BEAN_LIGHT)
-    ellipse(d, 34, 101, 12, 5, -24, SHINE)
-    # 얼굴: 도장이 오른쪽 아래를 가리므로 왼쪽으로 치우친다.
-    for ex in (52, 90):
-        ellipse(d, ex, 110, 8.5, 11, 0, INK)
-        circle(d, ex + 2.8, 105.5, 3, WHITE)
-    line(d, curve((62, 126), (71, 137), (80, 126)), 4.5, INK)
+    line(d, curve((80, 60), (85, 48), (77, 39)), 8, LEAF_DARK)
+    leaf(d, (80, 41), (22, 30), (44, 9), (42, 51), LEAF_DARK)
+    leaf(d, (74, 41), (134, 27), (98, -3), (114, 54), LEAF_LIGHT)
+    # 세로로 긴 콩: 짙은 테두리 + 밝은 몸 + 반사광
+    ellipse(d, 78, 113, 49, 60, 0, BEAN)
+    ellipse(d, 77, 112, 42.5, 53.5, 0, BEAN_LIGHT)
+    ellipse(d, 52, 80, 11, 5, -50, SHINE)
+    # 얼굴: 도장이 오른쪽 아래를 가리므로 조금 위, 왼쪽으로 치우친다.
+    for ex in (57, 91):
+        ellipse(d, ex, 103, 8, 10.5, 0, INK)
+        circle(d, ex + 2.6, 98.7, 2.9, WHITE)
+    line(d, curve((65, 119), (74, 130), (83, 119)), 4.5, INK)
     page = page.rotate(6, resample=Image.BICUBIC, center=(90 * K, 90 * K))  # -6° (반시계)
 
     d = ImageDraw.Draw(page)
@@ -108,8 +109,8 @@ def _draw(sc: float) -> tuple[Image.Image, float]:
     circle(d, 136, 140, 28 * sc, WHITE)
     paw(d, 136, 140 + 3 * sc, 0.8 * sc, BEAN)
     art = page.crop(page.getbbox())
-    scale = gi.MASTER / max(art.size)
-    return (gi.centre(Image.new('RGBA', (gi.MASTER, gi.MASTER), (0, 0, 0, 0)), gi.fit(art, gi.MASTER)),
+    scale = min(gi.MASTER / art.width, HEIGHT * gi.MASTER / art.height)
+    return (gi.centre(Image.new('RGBA', (gi.MASTER, gi.MASTER), (0, 0, 0, 0)), gi.fit(art, round(max(art.size) * scale))),
             64 * sc * K * scale)
 
 
@@ -125,9 +126,11 @@ def main() -> None:
     glyph.save(gi.ICON_DIR / 'source_glyph.png')
 
     gi.gradient = cream_plate      # 판 색: 크림 단색
-    gi.MAC_GLYPH = 620
-    gi.DESKTOP_GLYPH_FRACTION = 0.80
-    gi.WINDOWS_GLYPH_FRACTION = 1.0
+    # gi 의 함수는 긴 변을 이 값에 맞춘다. 규약 값(620·0.80·1.0)은 긴 변이 캔버스를 채울 때의 값이라 채운 비율을 곱한다.
+    fill = max(box[2] - box[0], box[3] - box[1]) / gi.MASTER
+    gi.MAC_GLYPH = round(620 * fill)
+    gi.DESKTOP_GLYPH_FRACTION = 0.80 * fill
+    gi.WINDOWS_GLYPH_FRACTION = 1.0 * fill
 
     mac = gi.macos_icon(glyph)
     small = mac.resize((256, 256), Image.LANCZOS)
