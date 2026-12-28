@@ -4,6 +4,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using JackBean.App.Notifications;
+using JackBean.App.Pet;
 using JackBean.App.Tools;
 using JackBean.App.Tray;
 using JackBean.App.Updates;
@@ -139,13 +140,15 @@ public partial class App : Application
         {
             // 창이 전부 닫혀도 독은 떠 있어야 하므로 종료는 명시적으로만 한다(Program.cs, 독의 "종료").
             var dock = new DockWindow();
-            desktop.MainWindow = dock;
-            dock.Show();
+            // MainWindow 는 정하지 않는다: 정하면 시작할 때 Avalonia 가 보여 버려서, 펫을 쓰는 동안 숨어 있어야 할 독이 번쩍인다.
+            if (snapshot) Settings.Update(x => x with { PetEnabled = false });   // 창 사진은 가만히 있는 독을 기준으로 찍는다
+            var companion = Companion = new Companion(dock);
+            companion.Start();
             // 두 번째 실행(보이기)과 설치 프로그램의 종료 요청(`--quit`)을 받는다.
             SingleInstance.Listen(
-                () => Dispatcher.UIThread.Post(dock.EnsureVisible),
+                () => Dispatcher.UIThread.Post(companion.EnsureVisible),
                 () => Dispatcher.UIThread.Post(Quit));
-            _tray = new TrayService(this, dock);
+            _tray = new TrayService(this, companion);
             Hotkeys = new HotkeyService();
             // 전역 단축키는 시작이 끝난 뒤(3초 뒤)에 등록한다. 시작하자마자 등록하면 UI 스레드가 멈춘 듯한 증상(알약 위의 대기 커서·유휴 CPU 상승)이
             // 간헐적으로 났다 — 같은 데이터로 6번씩 시험해 즉시 등록은 5번, 3초 뒤 등록은 0번이었다(원인 경합은 아직 모른다, CLAUDE.md "알려진 문제").
@@ -158,7 +161,7 @@ public partial class App : Application
                 _ = Task.Run(async () =>
                 {
                     await Task.Delay(3000);
-                    dragWatch.Start(signal => Dispatcher.UIThread.Post(() => dock.OnOutsideDrag(signal)), out _);
+                    dragWatch.Start(signal => Dispatcher.UIThread.Post(() => companion.OnOutsideDrag(signal)), out _);
                 });
             Updates = UpdateService.Create(
                 FileUpdateStateStore.BesideSettings(settingsFile),
@@ -172,8 +175,8 @@ public partial class App : Application
                 switch (arg)
                 {
                     case "--home": OpenHome(); break;
-                    case "--settings": SettingsWindow.Open(dock); break;
-                    case "--about": Dialogs.AboutDialog.Open(dock); break;
+                    case "--settings": SettingsWindow.Open(companion.Anchor); break;
+                    case "--about": Dialogs.AboutDialog.Open(companion.Anchor); break;
                 }
             // 확인용: `--tool <도구 id> <파일...>` 로 내장 도구 창을 바로 연다(예: --tool pdf-viewer a.pdf).
             var tool = Array.IndexOf(desktop.Args ?? [], "--tool");
@@ -181,7 +184,7 @@ public partial class App : Application
                 _ = Tools.OpenAsync(ToolRegistry.Scheme + desktop.Args[tool + 1], desktop.Args.Skip(tool + 2).TakeWhile(x => !x.StartsWith("--")).ToList());
             var snap = Array.IndexOf(desktop.Args ?? [], "--snapshot");
             if (snap >= 0 && desktop.Args!.Length > snap + 1) _ = Snapshot.RunAsync(desktop.Args[snap + 1]);
-            MacAppMenu.Install(this, dock, Quit); // macOS 메뉴 막대의 앱 메뉴 (ui-ux.md §7) — 앱 언어로, 언어를 바꾸면 다시 만든다
+            MacAppMenu.Install(this, () => companion.Anchor, Quit); // macOS 메뉴 막대의 앱 메뉴 (ui-ux.md §7) — 앱 언어로, 언어를 바꾸면 다시 만든다
 
             // 사용 팁: 독이 자리를 잡은 뒤 옆에 말풍선으로. 확인용 실행(--snapshot·--tool)과 로그인 때 자동 시작에는 보이지 않는다.
             var args = desktop.Args ?? [];
@@ -258,11 +261,11 @@ public partial class App : Application
         else Snackbar.Tip(s.Tip(tip));
     }
 
-    /// <summary>독을 숨기거나 다시 보인다.</summary>
-    internal static void ToggleDock()
-    {
-        if (Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: DockWindow dock }) dock.ToggleVisible();
-    }
+    /// <summary>펫이나 독을 숨기거나 다시 보인다.</summary>
+    internal static void ToggleDock() => Companion?.Toggle();
+
+    /// <summary>화면에 나와 있는 콩 — 돌아다니는 펫이거나 한자리의 독.</summary>
+    internal static Companion? Companion { get; private set; }
 
     /// <summary>홈 창을 연다(이미 있으면 앞으로).</summary>
     internal static void OpenHome()

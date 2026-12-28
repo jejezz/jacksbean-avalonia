@@ -407,10 +407,21 @@ public sealed class SettingsWindow : Window
             return note;
         }
 
+        page.Children.Add(Heading(s.SettingsPet, first: first));
+        first = false;
+        var pet = new ToggleSwitch { IsChecked = App.Settings.Value.PetEnabled, OnContent = s.SettingsPetToggle, OffContent = s.SettingsPetToggle };
+        pet.IsCheckedChanged += (_, _) =>
+        {
+            var on = pet.IsChecked == true;
+            if (on != App.Settings.Value.PetEnabled) App.Settings.Update(x => x with { PetEnabled = on });
+        };
+        _refreshers.Add(() => pet.IsChecked = App.Settings.Value.PetEnabled);   // 펫·독 메뉴에서 바꿔도 따라간다
+        page.Children.Add(pet);
+        page.Children.Add(Note(s.SettingsPetNote));
+
         if (App.Startup.IsSupported)
         {
             page.Children.Add(Heading(s.SettingsStartup, first: first));
-            first = false;
             var startup = new ToggleSwitch { IsChecked = App.Startup.IsEnabled(), OnContent = s.SettingsStartupToggle, OffContent = s.SettingsStartupToggle };
             var syncing = false;
             startup.IsCheckedChanged += (_, _) =>

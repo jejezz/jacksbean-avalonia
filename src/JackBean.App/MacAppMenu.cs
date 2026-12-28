@@ -20,12 +20,12 @@ public static partial class MacAppMenu
 {
     /// <param name="owner">정보·설정 창의 주인 (독 창 — 다른 창이 모두 닫혀도 떠 있다).</param>
     /// <param name="quit">앱 종료 (<c>App.Quit</c> — 독 앱이라 종료는 명시적으로만 한다).</param>
-    public static void Install(Application app, Window owner, Action quit)
+    public static void Install(Application app, Func<Window> owner, Action quit)
     {
         if (!OperatingSystem.IsMacOS()) return;
         void Build() => NativeMenu.SetMenu(app, Create(Strings.Current,
-            about: () => AboutDialog.Open(owner),
-            settings: () => SettingsWindow.Open(owner),
+            about: () => AboutDialog.Open(owner()),
+            settings: () => SettingsWindow.Open(owner()),
             quit: quit));
         Build();
         Strings.Changed += () => Dispatcher.UIThread.Post(Build);

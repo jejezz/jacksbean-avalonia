@@ -34,7 +34,8 @@ static class Snapshot
         };
         // 창을 먼저 연 채로 설정을 바꿔서 "열린 창에 즉시 반영"도 함께 확인한다.
         App.OpenHome();
-        var dock = ((Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)Application.Current!.ApplicationLifetime!).MainWindow!;
+        var dock = App.Companion!.Anchor;
+        Pet.PetSprite.SavePoses(Path.Combine(dir, "pet-poses.png"));
         SettingsWindow.Open(dock);
         Dialogs.AboutDialog.Open(dock);
         // 규칙 편집 창은 파일 형식 구역으로 열고, 예시 규칙 몇 개를 미리 넣는다(임시 HOME 이라 실제 정책은 건드리지 않는다).
@@ -98,8 +99,44 @@ static class Snapshot
             var login = ((Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)Application.Current!.ApplicationLifetime!).Windows.OfType<Dialogs.GitHubLoginDialog>().FirstOrDefault();
             if (login != null) { Save(login, Path.Combine(dir, "login-GitHubLoginDialog.png")); login.CloseFromState(); }
         });
+        await Dispatcher.UIThread.InvokeAsync(() => PetShotsAsync(dir));
         await CodeProfileShotsAsync(dir);
         App.Quit();
+    }
+
+    /// <summary>펫을 켜고, 폴더를 놓았을 때 화면 맨 아래에서 독의 앱 고르기로 바뀌었다가 펫으로 돌아오는지. 창 자리는 `pet.txt` 에 남긴다. 독은 사진으로 남기지 않는다 — RenderTargetBitmap 이 독의 글자를 두 배로 그려 실제와 다르다(화면은 정상).</summary>
+    static async Task PetShotsAsync(string dir)
+    {
+        var companion = App.Companion!;
+        var savedDock = App.Settings.Value.Dock;
+        var log = new List<string>();
+        void Note(string step)
+        {
+            var w = companion.Anchor;
+            log.Add($"{step}: {w.GetType().Name} visible={w.IsVisible} at={w.Position} size={w.Bounds.Size} work={w.Screens.Primary?.WorkingArea}");
+        }
+        App.Settings.Update(x => x with { PetEnabled = true });
+        await Task.Delay(2500);
+        Note("roaming");
+        Save(companion.Anchor, Path.Combine(dir, "pet-PetWindow.png"));
+        var work = companion.Anchor.Screens.Primary!.WorkingArea;
+        var scale = companion.Anchor.DesktopScaling;
+        companion.Serve(new Domain.Dock.DockPosition(work.X + 300 * scale, work.Bottom - 84 * scale, scale), [dir]);   // 폴더: 앱이 여럿이라 고르게 한다
+        await Task.Delay(1200);
+        Note("choosing");
+        ((DockWindow)companion.Anchor).EndGuest();
+        await Task.Delay(700);
+        Note("cancelled");
+        companion.Serve(new Domain.Dock.DockPosition(work.X + 300 * scale, work.Bottom - 84 * scale, scale), [Path.Combine(dir, "Sample.cs")]);   // 바로 열린다
+        await Task.Delay(1200);
+        Note("opened");
+        await Task.Delay(4500);
+        Note("back");
+        App.Settings.Update(x => x with { PetEnabled = false });
+        await Task.Delay(300);
+        Note("dock");
+        log.Add($"dock position kept: {savedDock == App.Settings.Value.Dock}");
+        await File.WriteAllLinesAsync(Path.Combine(dir, "pet.txt"), log);
     }
 
     /// <summary>VS Code 프로필 도구 창의 단계별 화면(성공·실패). 진짜 VS Code 를 건드리지 않도록 가짜 실행기를 쓴다.</summary>

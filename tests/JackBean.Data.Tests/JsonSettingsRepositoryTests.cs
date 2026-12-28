@@ -37,6 +37,7 @@ public class JsonSettingsRepositoryTests : IDisposable
         var loaded = Repo().Load();
         Assert.True(loaded.RecentHistory);
         Assert.True(loaded.StartupTips);
+        Assert.True(loaded.PetEnabled);
         Assert.Equal(TextScales.Default, loaded.TextScale);
     }
 

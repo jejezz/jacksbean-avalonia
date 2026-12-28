@@ -18,7 +18,13 @@ namespace JackBean.App.Dialogs;
 /// </summary>
 public sealed class AboutDialog : DialogBase
 {
-    public static void Open(Window owner) => _ = new AboutDialog().ShowDialog(owner);
+    public static void Open(Window owner)
+    {
+        var dialog = new AboutDialog();
+        if (owner.IsVisible) { _ = dialog.ShowDialog(owner); return; }
+        dialog.WindowStartupLocation = WindowStartupLocation.CenterScreen;   // 콩을 숨겨 두었다 — 숨은 창은 소유자가 될 수 없다
+        dialog.Show();
+    }
 
     AboutDialog()
     {

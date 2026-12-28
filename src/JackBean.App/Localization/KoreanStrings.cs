@@ -205,6 +205,13 @@ public sealed class KoreanStrings : IAppStrings
     public string SettingsHotkey => "전역 단축키";
     public string SettingsHotkeyToggle(string combo) => $"{combo} 로 독 숨기기·보이기";
     public string SettingsHotkeyNote => "어느 앱에 있어도 눌립니다. 다른 앱이 같은 단축키를 쓰고 있으면 켜지지 않습니다.";
+    public string SettingsPet => "화면 펫";
+    public string SettingsPetToggle => "콩이 화면을 돌아다니기";
+    public string SettingsPetNote => "열린 창의 가장자리에 앉고, CPU 가 바쁘면 땀 흘리며 뛰고, 배터리가 적으면 잡니다. 끄면 콩이 한자리에 떠 있는 독으로 돌아갑니다. 파일을 놓아 여는 것은 어느 쪽이든 됩니다.";
+    public string DockMenuUsePet => "돌아다니게 하기";
+    public string PetMenuUseDock => "한자리에 두기";
+    public string TrayHidePet => "펫 숨기기";
+    public string TrayShowPet => "펫 보이기";
     public string SettingsTips => "사용 팁";
     public string SettingsTipsToggle => "시작할 때 사용 팁 보이기";
     public string SettingsTipsNote => "로그인할 때 자동으로 시작한 경우에는 보이지 않습니다. 독 메뉴의 [사용 팁 보기]로 언제든 볼 수 있습니다.";

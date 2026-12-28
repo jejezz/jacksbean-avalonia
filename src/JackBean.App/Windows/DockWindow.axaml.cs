@@ -49,6 +49,7 @@ public partial class DockWindow : Window
     private readonly MenuItem SettingsItem = new();
     private readonly MenuItem AboutItem = new();
     private readonly MenuItem TipItem = new();
+    private readonly MenuItem PetItem = new();
     private readonly DockExpansion _expansion;
     private readonly DispatcherTimer _clearTimer = new() { Interval = TimeSpan.FromSeconds(4) };
     private readonly DispatcherTimer _pickTimer = new() { Interval = ChooserTimeout };
@@ -83,6 +84,8 @@ public partial class DockWindow : Window
 
     /// <summary>평소(정원) 크기일 때 독의 왼쪽 끝(물리 픽셀). 콩은 늘 이 자리에 있다 — 펼치면 화면 가운데 쪽으로 자란다(<see cref="GrowsRight"/>).</summary>
     private double _idleLeft;
+    /// <summary>평소 크기일 때의 위쪽 끝. 목록이 화면 아래로 넘치면 창을 잠시 올렸다가 줄일 때 여기로 돌아온다.</summary>
+    private int _idleTop;
     private bool _userMoving;
     private bool _placing;
     private PixelPoint _lastSetPos; // 코드가 마지막으로 정한 창 위치 — 이와 다르면 사용자가 옮긴 것이다
@@ -99,6 +102,7 @@ public partial class DockWindow : Window
                 {
                     // 기다리는 사이 다시 들어왔거나 결과를 보여 주는 중이면 줄이지 않는다.
                     if (_hovering || _outsideDrag || _last.Count > 0 || _pickAsks != null) return;
+                    if (IsGuest) { EndGuest(); return; } // 펫 대신 나와 있었다 — 줄이는 대신 자리를 돌려준다
                     RenderIfChanged(); // 모양(알약 → 정원)도 창과 함께, 지연 뒤에 한 번만 바뀐다
                 }
                 ResizeTo(expanded ? new Size(ActiveWidth, IdleSize) : new Size(IdleSize, IdleSize));
@@ -121,16 +125,17 @@ public partial class DockWindow : Window
         _releaseWatch.Tick += (_, _) => OnReleaseWatch();
         _recentLingerTimer.Tick += (_, _) => { _recentLingerTimer.Stop(); if (!_pointerOverDock && _recent?.IsPointerInside != true) CloseRecent(); };
         DoubleTapped += (_, _) => OpenHome();
-        ContextMenu = new ContextMenu { ItemsSource = new[] { OpenWindowItem, SettingsItem, AboutItem, TipItem, HideItem, QuitItem } };
+        ContextMenu = new ContextMenu { ItemsSource = new[] { OpenWindowItem, SettingsItem, AboutItem, TipItem, PetItem, HideItem, QuitItem } };
         ContextMenu.Opening += (_, _) => CloseRecent();
         OpenWindowItem.Click += (_, _) => OpenHome();
         QuitItem.Click += (_, _) => App.Quit();
-        HideItem.Click += (_, _) => ToggleVisible();
+        HideItem.Click += (_, _) => App.ToggleDock();
+        PetItem.Click += (_, _) => App.Settings.Update(x => x with { PetEnabled = true });
         SettingsItem.Click += (_, _) => SettingsWindow.Open(this);
         AboutItem.Click += (_, _) => Dialogs.AboutDialog.Open(this);
         TipItem.Click += (_, _) => App.ShowTip(atStartup: false);
         PositionChanged += OnPositionChanged;
-        Opened += (_, _) => Place(App.Settings.Value.Dock);
+        Opened += (_, _) => Place(_guestAt ?? App.Settings.Value.Dock);
         ActualThemeVariantChanged += (_, _) => Render();
         App.Settings.Changed += st => Dispatcher.UIThread.Post(() => { UpdateMenuText(); Render(); if (!st.RecentHistory) CloseRecent(); });
         Strings.Changed += () => Dispatcher.UIThread.Post(() => { UpdateMenuText(); Render(); });
@@ -155,6 +160,7 @@ public partial class DockWindow : Window
         SettingsItem.Header = Strings.Current.SettingsTooltip;
         AboutItem.Header = Strings.Current.AboutTooltip;
         TipItem.Header = Strings.Current.DockMenuShowTip;
+        PetItem.Header = Strings.Current.DockMenuUsePet;
         QuitItem.Header = Strings.Current.DockMenuQuit;
         HideItem.Header = Strings.Current.TrayHideDock;
     }
@@ -186,6 +192,7 @@ public partial class DockWindow : Window
         Width = size.Width; Height = size.Height;
         Position = _lastSetPos = new PixelPoint((int)Math.Round(left), (int)Math.Round(top));
         _idleLeft = Position.X;
+        _idleTop = Position.Y;
         Dispatcher.UIThread.Post(() => _placing = false, DispatcherPriority.Background);
     }
 
@@ -213,7 +220,10 @@ public partial class DockWindow : Window
         SyncIdleLeft(scale);
         _placing = true;
         var left = GrowsRight ? _idleLeft : _idleLeft + IdleSize * scale - size.Width * scale;
-        var target = new PixelPoint((int)Math.Round(left), Position.Y);
+        var top = _idleTop;
+        if (ScreenAt(new PixelPoint((int)Math.Round(_idleLeft + IdleSize * scale / 2), _idleTop + (int)Math.Round(IdleSize * scale / 2))) is { } screen)
+            top = Math.Max(screen.WorkingArea.Y, Math.Min(top, screen.WorkingArea.Bottom - (int)Math.Ceiling(size.Height * scale)));
+        var target = new PixelPoint((int)Math.Round(left), top);
         _lastSetPos = target;
         // 위치와 크기를 한 번에 바꾼다(그 사이 어긋난 프레임이 안 보이게). 안 되는 OS 에서는 차례로 바꾼다.
         NativeBounds.TrySet(this, target, new PixelSize((int)Math.Round(size.Width * scale), (int)Math.Round(size.Height * scale)));
@@ -228,6 +238,7 @@ public partial class DockWindow : Window
     {
         if (Position == _lastSetPos) return;
         _idleLeft = GrowsRight ? Position.X : Position.X + (Width - IdleSize) * scale;
+        _idleTop = Position.Y;
         _lastSetPos = Position;
         RememberPosition();
     }
@@ -237,12 +248,16 @@ public partial class DockWindow : Window
         // 코드가 정한 자리로의 변경은 무시한다. 플래그(_placing)는 끌기 중에 늦게 풀릴 수 있어 위치 비교로 가른다.
         if (!_userMoving || e.Point == _lastSetPos) return;
         _idleLeft = GrowsRight ? e.Point.X : e.Point.X + (Width - IdleSize) * DesktopScaling;
+        _idleTop = e.Point.Y;
         _movedTimer.Stop();
         _movedTimer.Start(); // 끌기가 멈춘 뒤 한 번만 저장한다
     }
 
-    private void RememberPosition() =>
-        App.Settings.Update(x => x with { Dock = new DockPosition(_idleLeft + IdleSize * DesktopScaling, Position.Y, DesktopScaling) });
+    private void RememberPosition()
+    {
+        if (IsGuest) return; // 펫이 있던 자리일 뿐이다 — 사용자가 정한 독의 자리를 덮어쓰지 않는다
+        App.Settings.Update(x => x with { Dock = new DockPosition(_idleLeft + IdleSize * DesktopScaling, _idleTop, DesktopScaling) });
+    }
 
     private void OnPointerPressed(object? sender, PointerPressedEventArgs e)
     {
@@ -338,19 +353,52 @@ public partial class DockWindow : Window
 
     private void OpenHome() => App.OpenHome();
 
-    /// <summary>독이 숨어 있으면 보인다(앱을 다시 실행했을 때 — 이미 떠 있다는 것을 보여 준다).</summary>
-    public void EnsureVisible()
+    /// <summary>독을 보인다. 이미 보이면 맨 위로만.</summary>
+    public void Reveal()
     {
-        if (!IsVisible) Show();
+        if (!IsVisible)
+        {
+            Show();
+            Place(_guestAt ?? App.Settings.Value.Dock);   // 펫 대신 나왔던 자리에 남아 있을 수 있다
+        }
         Topmost = true;
     }
 
-    /// <summary>독을 숨기거나 다시 보인다(트레이 아이콘·전역 단축키·독 메뉴). 위치는 그대로 기억한다.</summary>
-    public void ToggleVisible()
+    /// <summary>독을 숨긴다. 위치는 그대로 기억한다.</summary>
+    public void Conceal()
     {
         CloseRecent();
         if (IsVisible) Hide();
-        else Show();
+    }
+
+    // ── 펫 대신 나오기 ──────────────────────────────────────────────────────────────
+    // 펫에 파일을 놓으면 그 자리에 독이 잠깐 나와서 결과를 보이거나 앱을 고르게 하고, 줄어들 때가 되면 다시 펫에게 자리를 준다.
+
+    private DockPosition? _guestAt;
+    public bool IsGuest => _guestAt != null;
+    public event Action? GuestEnded;
+
+    /// <param name="at">독이 설 자리(펫이 있던 곳). 저장하지 않는다.</param>
+    public async void ServeGuest(DockPosition at, IReadOnlyList<string> paths)
+    {
+        _guestAt = at;
+        Reveal();
+        await DropPathsAsync(paths);
+    }
+
+    /// <summary>하던 일을 그만두고 펫에게 자리를 돌려준다.</summary>
+    public void EndGuest()
+    {
+        if (!IsGuest) return;
+        _clearTimer.Stop();
+        _pickTimer.Stop();
+        _movedTimer.Stop();
+        _pickAsks = null; _pickApps = []; _suggestions = []; _last = [];
+        Conceal();
+        _guestAt = null;
+        _expansion.ShrinkSoon();   // 고르는 중에 숨겼으면 아직 "펼침"이다 — 다음에 다시 펼칠 수 있게
+        Render();
+        GuestEnded?.Invoke();
     }
 
     // ── 드래그와 드롭 ───────────────────────────────────────────────────────────────
@@ -413,7 +461,11 @@ public partial class DockWindow : Window
     {
         if (_pickAsks != null) return;
         var paths = (e.DataTransfer.TryGetFiles() ?? []).Select(f => f.TryGetLocalPath()).OfType<string>().ToList();
-        if (paths.Count == 0) return;
+        if (paths.Count > 0) await DropPathsAsync(paths);
+    }
+
+    private async Task DropPathsAsync(IReadOnlyList<string> paths)
+    {
         if (!App.Settings.Value.DockDroppedOnce) App.Settings.Update(x => x with { DockDroppedOnce = true }); // 익혔다 — "콩에 놓으세요" 팁은 그만
         var items = paths.Select(p => PathClassifier.Classify(p)).ToList();
         _clearTimer.Stop();
