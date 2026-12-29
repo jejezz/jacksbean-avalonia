@@ -31,7 +31,7 @@ internal sealed class PetSprite : Control
     private static readonly IBrush Ink = Brush("#3B2412"), White = Brush("#FFFFFF"), Blush = Brush("#80F07F6A"),
         LeafDark = Brush("#2E8B47"), LeafLight = Brush("#56C15B"), LeafDry = Brush("#A9A557"), Mouth = Brush("#8C2F2A"), Tongue = Brush("#F08A8A"),
         Sweat = Brush("#5BB8F5"), Heart = Brush("#F0567A"), Bolt = Brush("#FFC93C"), Sleepy = Brush("#7C8DB5"),
-        InnerEar = Brush("#F2A7A7");
+        InnerEar = Brush("#F2A7A7"), CatPaw = Brush("#5C6270"), DogPaw = Brush("#7F4A25");
     private static readonly Pen InkLine = Round(Ink, 2.2), Whisker = Round(Ink, 1.1), Halo = Round(White, 4.5);
 
     public PetKind Kind { get; set; }
@@ -43,6 +43,8 @@ internal sealed class PetSprite : Control
     private bool _onWindow;
     private double _time;
 
+    /// <summary>발의 색(고양이 진한 회색·강아지 진한 갈색). 기분에 따라 바뀌지 않는다.</summary>
+    private IBrush Paw => Kind == PetKind.Dog ? DogPaw : CatPaw;
     private IBrush Fur => _mood switch { PetMood.Hot => Look.Hot, PetMood.Tired => Look.Tired, _ => Look.Body };
 
     private static IBrush Brush(string color) => new SolidColorBrush(Color.Parse(color)).ToImmutable();
@@ -181,14 +183,14 @@ internal sealed class PetSprite : Control
                 g.DrawGeometry(Look.Mark, Look.Line, DogEar);
     }
 
-    /// <summary>네 다리: 먼 쪽 둘은 무늬색으로 뒤에, 가까운 쪽 둘은 털색으로 앞에. 걸을 때는 대각선끼리 함께 움직인다.</summary>
+    /// <summary>네 다리: 먼 쪽 둘은 무늬색으로 뒤에, 가까운 쪽 둘은 털색으로 앞에. 걸을 때는 대각선끼리 함께 움직이고 넷 다 털색이다(색이 번갈아 보이면 게처럼 옆으로 걷는 것 같다).</summary>
     private void DrawFourLegs(DrawingContext g, double cx, double hip, double lift, double pace, bool resting, bool airborne)
     {
         if (resting && !_onWindow)
         {
             // 바닥에서는 배를 깔고 앞발만 내민다.
             foreach (var x in new[] { 8, 17 })
-                g.DrawEllipse(Fur, Look.Line, new Point(cx + _facing * x, FootY - 2.5), 5, 3);
+                g.DrawEllipse(Paw, Look.Line, new Point(cx + _facing * x, FootY - 2.5), 5, 3);
             return;
         }
         ReadOnlySpan<(double X, bool Far, double Phase)> legs = [(-10, true, Math.PI), (16, true, 0), (-16, false, 0), (9, false, Math.PI)];
@@ -211,7 +213,8 @@ internal sealed class PetSprite : Control
             var from = new Point(cx + _facing * x, hip);
             var to = new Point(cx + _facing * x + dx, foot);
             g.DrawLine(Look.LegEdge, from, to);
-            g.DrawLine(far ? Look.FarLeg : Round(Fur, 4.6), from, to);
+            g.DrawLine(far && _action != PetAction.Walk ? Look.FarLeg : Round(Fur, 4.6), from, to);
+            g.DrawEllipse(Paw, Look.Line, new Point(to.X + _facing * 1.2, to.Y + 0.4), 4.4, 2.8);   // 앞으로 조금 나온 발
         }
     }
 
