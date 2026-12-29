@@ -7,7 +7,7 @@ using JackBean.Services.DragWatch;
 namespace JackBean.App.Pet;
 
 /// <summary>
-/// 화면에 나와 있는 하나를 맡는다: 설정 <c>pet_enabled</c> 에 따라 돌아다니는 펫(콩·고양이·강아지 중 고른 것, <see cref="PetWindow"/>)이거나 한자리의 독(<see cref="DockWindow"/>).
+/// 화면에 나와 있는 하나를 맡는다: 설정 <c>pet_enabled</c> 에 따라 펫(콩·고양이·강아지 중 고른 것, <see cref="PetWindow"/>)이거나 한자리의 독(<see cref="DockWindow"/>).
 /// 둘이 함께 보이는 일은 없다. 펫에 파일을 놓으면 독이 그 자리에 잠깐 나와 결과·앱 고르기를 맡고, 끝나면 펫이 돌아온다.
 /// </summary>
 internal sealed class Companion(DockWindow dock)
@@ -62,6 +62,7 @@ internal sealed class Companion(DockWindow dock)
             dock.Conceal();
             _pet ??= new PetWindow(Serve);
             _pet.Become(App.Settings.Value.PetKind);
+            _pet.Pin(App.Settings.Value);
             _pet.Appear();
         }
         else

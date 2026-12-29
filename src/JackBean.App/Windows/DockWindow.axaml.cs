@@ -130,7 +130,7 @@ public partial class DockWindow : Window
         OpenWindowItem.Click += (_, _) => OpenHome();
         QuitItem.Click += (_, _) => App.Quit();
         HideItem.Click += (_, _) => App.ToggleDock();
-        PetItem.Click += (_, _) => App.Settings.Update(x => x with { PetEnabled = true });
+        PetItem.Click += (_, _) => App.Settings.Update(x => x.UnpinPet() with { PetEnabled = true });
         SettingsItem.Click += (_, _) => SettingsWindow.Open(this);
         AboutItem.Click += (_, _) => Dialogs.AboutDialog.Open(this);
         TipItem.Click += (_, _) => App.ShowTip(atStartup: false);

@@ -211,6 +211,10 @@ public interface IAppStrings
     string PetCat { get; }
     string PetDog { get; }
     string PetMenuChange { get; }
+    string PetMenuPin { get; }
+    /// <summary>가만히 있는 시간(분). 0 은 계속.</summary>
+    string PetPinTime(int minutes);
+    string SettingsPetPin { get; }
     string DockMenuUsePet { get; }
     string PetMenuUseDock { get; }
     string TrayHidePet { get; }

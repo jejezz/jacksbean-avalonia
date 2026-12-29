@@ -118,6 +118,22 @@ public sealed record AppSettings
     [JsonConverter(typeof(PetKindConverter))]
     public PetKind PetKind { get; init; }
 
+    /// <summary>펫이 돌아다니지 않고 놓인 자리(<see cref="PetSpot"/>)에 가만히 있는다(기본 꺼짐). 바꿀 때는 <see cref="PinPet"/>·<see cref="UnpinPet"/>.</summary>
+    [JsonPropertyName("pet_pinned")]
+    public bool PetPinned { get; init; }
+
+    /// <summary>마지막으로 고른 가만히 있는 시간(분). 0 은 계속(기본).</summary>
+    [JsonPropertyName("pet_pin_minutes")]
+    public int PetPinMinutes { get; init; }
+
+    /// <summary>이 시각이 지나면 다시 돌아다닌다. null 이면 계속. 시각으로 적어서 앱을 껐다 켜거나 절전에서 깨어나도 맞는다.</summary>
+    [JsonPropertyName("pet_pinned_until")]
+    public DateTimeOffset? PetPinnedUntil { get; init; }
+
+    /// <summary>가만히 있는 펫의 자리. null 이면 펫이 지금 있는 자리에서 멈추고 그 자리를 적는다.</summary>
+    [JsonPropertyName("pet_position")]
+    public PetSpot? PetSpot { get; init; }
+
     /// <summary>독에 한 번이라도 놓아 보았다 — 그 전에는 "콩에 끌어다 놓으세요" 팁만 보인다.</summary>
     [JsonPropertyName("dock_dropped_once")]
     public bool DockDroppedOnce { get; init; }
@@ -128,6 +144,24 @@ public sealed record AppSettings
 
     public AppSettings WithTextScale(double scale) => this with { TextScale = TextScales.Snap(scale) };
 
+    /// <summary>고를 수 있는 가만히 있는 시간(분). 0 은 계속.</summary>
+    public static readonly IReadOnlyList<int> PetPinChoices = [10, 30, 60, 180, 0];
+
+    /// <summary>
+    /// 가만히 있기를 켠다: <paramref name="now"/> 부터 <paramref name="minutes"/> 분, 0 이면 계속. 이미 켜져 있으면 자리는 그대로 두고 시간만 다시 잰다.
+    /// 꺼져 있었으면 전에 멈췄던 자리는 잊고 지금 있는 자리에서 멈춘다.
+    /// </summary>
+    public AppSettings PinPet(int minutes, DateTimeOffset now) => this with
+    {
+        PetPinned = true, PetPinMinutes = minutes, PetPinnedUntil = minutes > 0 ? now.AddMinutes(minutes) : null, PetSpot = PetPinned ? PetSpot : null,
+    };
+
+    /// <summary>다시 돌아다니게 한다. 고른 시간은 다음을 위해 남긴다.</summary>
+    public AppSettings UnpinPet() => this with { PetPinned = false, PetPinnedUntil = null, PetSpot = null };
+
+    /// <summary>정한 시간이 지났다 — 이제 <see cref="UnpinPet"/> 할 때.</summary>
+    public bool PetPinExpired(DateTimeOffset now) => PetPinned && PetPinnedUntil is { } until && now >= until;
+
     /// <summary>파일에서 읽은 값을 쓸 수 있는 값으로 고친다 (배율은 범위 안으로, 틀린 독 위치는 버린다).</summary>
     public AppSettings Normalized()
     {
@@ -135,6 +169,8 @@ public sealed record AppSettings
         var snapped = TextScales.Snap(TextScale);
         if (snapped != TextScale) result = result with { TextScale = snapped };
         if (Dock is { IsValid: false }) result = result with { Dock = null };
+        if (!PetPinChoices.Contains(PetPinMinutes)) result = result with { PetPinMinutes = 0 };
+        if (PetSpot is { IsValid: false }) result = result with { PetSpot = null };
         return result;
     }
 }

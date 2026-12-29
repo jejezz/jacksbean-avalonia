@@ -446,6 +446,22 @@ public sealed class SettingsWindow : Window
         kinds.IsEnabled = App.Settings.Value.PetEnabled;
         _refreshers.Add(() => kinds.IsEnabled = App.Settings.Value.PetEnabled);
         page.Children.Add(kinds);
+        var pin = new ToggleSwitch { IsChecked = App.Settings.Value.PetPinned, IsEnabled = App.Settings.Value.PetEnabled, OnContent = s.SettingsPetPin, OffContent = s.SettingsPetPin };
+        pin.IsCheckedChanged += (_, _) =>
+        {
+            var on = pin.IsChecked == true;
+            if (on != App.Settings.Value.PetPinned) App.Settings.Update(x => on ? x.PinPet(x.PetPinMinutes, DateTimeOffset.Now) : x.UnpinPet());
+        };
+        _refreshers.Add(() => (pin.IsChecked, pin.IsEnabled) = (App.Settings.Value.PetPinned, App.Settings.Value.PetEnabled));
+        page.Children.Add(pin);
+        var pinTimes = Segmented(
+            [.. AppSettings.PetPinChoices.Select(m => (s.PetPinTime(m), m))],
+            () => App.Settings.Value.PetPinMinutes,
+            v => App.Settings.Update(x => x.PinPet(v, DateTimeOffset.Now)));
+        void EnablePinTimes() => pinTimes.IsEnabled = App.Settings.Value is { PetEnabled: true, PetPinned: true };
+        EnablePinTimes();
+        _refreshers.Add(EnablePinTimes);
+        page.Children.Add(pinTimes);
         page.Children.Add(Note(s.SettingsPetNote));
 
         if (App.Startup.IsSupported)
