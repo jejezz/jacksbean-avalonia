@@ -181,7 +181,7 @@ internal sealed class PetSprite : Control
                 g.DrawGeometry(Look.Mark, Look.Line, DogEar);
     }
 
-    /// <summary>네 다리: 먼 쪽 둘은 무늬색으로 뒤에, 가까운 쪽 둘은 털색으로 앞에. 걸을 때는 대각선끼리 함께 움직인다.</summary>
+    /// <summary>네 다리: 먼 쪽 둘은 무늬색으로 뒤에, 가까운 쪽 둘은 털색으로 앞에. 걸을 때는 대각선끼리 함께 움직이고 넷 다 털색이다(색이 번갈아 보이면 게처럼 옆으로 걷는 것 같다).</summary>
     private void DrawFourLegs(DrawingContext g, double cx, double hip, double lift, double pace, bool resting, bool airborne)
     {
         if (resting && !_onWindow)
@@ -211,7 +211,7 @@ internal sealed class PetSprite : Control
             var from = new Point(cx + _facing * x, hip);
             var to = new Point(cx + _facing * x + dx, foot);
             g.DrawLine(Look.LegEdge, from, to);
-            g.DrawLine(far ? Look.FarLeg : Round(Fur, 4.6), from, to);
+            g.DrawLine(far && _action != PetAction.Walk ? Look.FarLeg : Round(Fur, 4.6), from, to);
         }
     }
 
