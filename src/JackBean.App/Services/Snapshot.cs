@@ -139,6 +139,21 @@ static class Snapshot
             log.Add($"pet windows: {((Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)Application.Current!.ApplicationLifetime!).Windows.Count(w => w is Pet.PetWindow)}");
             Save(companion.Anchor, Path.Combine(dir, $"pet-PetWindow-{kind.ToString().ToLowerInvariant()}.png"));
         }
+        App.Settings.Update(x => x.PinPet(0, DateTimeOffset.Now));   // 떨어지는 중이어도 그 자리에 멈춘다
+        await Task.Delay(400);
+        Note("pinned");
+        var pinnedAt = companion.Anchor.Position;
+        await Task.Delay(3000);
+        log.Add($"pinned stays: {pinnedAt == companion.Anchor.Position}, saved: {App.Settings.Value.PetSpot}");
+        var corner = new Domain.Pet.PetSpot(-99999, -99999);
+        App.Settings.Update(x => x with { PetSpot = corner });   // 화면 밖의 자리(모니터를 뺐을 때)는 안으로
+        await Task.Delay(400);
+        Note("pinned offscreen");
+        App.Settings.Update(x => x.PinPet(10, DateTimeOffset.Now.AddMinutes(-10).AddSeconds(1)));   // 1초 뒤 끝난다
+        await Task.Delay(400);
+        log.Add($"timed pin: {App.Settings.Value.PetPinned}");
+        await Task.Delay(2000);
+        Note($"time is up, pinned={App.Settings.Value.PetPinned}");
         var work = companion.Anchor.Screens.Primary!.WorkingArea;
         var scale = companion.Anchor.DesktopScaling;
         companion.Serve(new Domain.Dock.DockPosition(work.X + 300 * scale, work.Bottom - 84 * scale, scale), [dir]);   // 폴더: 앱이 여럿이라 고르게 한다

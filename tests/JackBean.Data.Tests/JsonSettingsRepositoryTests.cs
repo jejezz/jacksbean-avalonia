@@ -57,6 +57,30 @@ public class JsonSettingsRepositoryTests : IDisposable
     }
 
     [Fact]
+    public void 가만히_있기는_기본이_꺼짐이고_자리와_함께_저장된다()
+    {
+        Assert.False(Repo().Load().PetPinned);
+        var now = new DateTimeOffset(2026, 12, 29, 10, 0, 0, TimeSpan.FromHours(9));
+        Repo().Save(new AppSettings().PinPet(30, now) with { PetSpot = new PetSpot(1200.5, -300) });
+        var loaded = Repo().Load();
+        Assert.True(loaded.PetPinned);
+        Assert.Equal(new PetSpot(1200.5, -300), loaded.PetSpot);
+        Assert.False(loaded.PetPinExpired(now.AddMinutes(29)));
+        Assert.True(loaded.PetPinExpired(now.AddMinutes(30)));
+
+        var always = loaded.PinPet(0, now);                      // 시간만 바꾸면 자리는 그대로
+        Assert.Equal(loaded.PetSpot, always.PetSpot);
+        Assert.False(always.PetPinExpired(now.AddYears(1)));
+
+        var off = loaded.UnpinPet();
+        Assert.False(off.PetPinExpired(now.AddYears(1)));
+        Assert.Equal(30, off.PetPinMinutes);                     // 고른 시간은 기억한다
+        Assert.Null(off.PinPet(30, now).PetSpot);                // 다시 켜면 지금 있는 자리에서 멈춘다
+        File.WriteAllText(File_, """{ "pet_pin_minutes": 7 }""");   // 모르는 시간은 계속
+        Assert.Equal(0, Repo().Load().PetPinMinutes);
+    }
+
+    [Fact]
     public void 전역_단축키는_기본이_꺼짐이고_저장한_값을_읽는다()
     {
         Assert.False(new AppSettings().GlobalHotkey);   // 다른 앱과 겹칠 수 있어 사용자가 켠다

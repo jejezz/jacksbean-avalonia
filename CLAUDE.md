@@ -53,7 +53,9 @@ Flutter 판(`jacksbean-flutter`, 개발 종료)에서 C#/Avalonia(.NET 10)로 �
 - **모습**(`pet_kind`: `bean`·`cat`·`dog`, 기본 콩): **한 번에 하나만** 나오고 설정이나 펫 메뉴의 [펫 바꾸기]로 바꾼다(사용자가 정한 것 — v0.5.0 은 여럿이 함께 다니게 했다가 다음 판에서 바꿨다). 창은 그대로 두고 그 자리에서 그림과 평소 성격만 바뀐다(`PetWindow.Become`, `PetNature`: 고양이는 뛰고 자고, 강아지는 빨리 많이 걷는다). 한자리의 독과 트레이 그림은 늘 콩이다.
   그림은 고양이·강아지만 네 다리이고 자세·표정·기분 표시는 콩과 함께 쓴다. 모양을 바꾸면 `--snapshot` 의 `pet-poses-{bean,cat,dog}.png` 로 모든 자세를 본다. 새 모습은 시안을 먼저 사용자에게 보인다.
 - **기분**: 배터리 20% 이하(충전 중 아님) → 시들고 주로 잔다 · CPU 70% 이상 → 붉어져 땀 흘리며 뛴다 · 충전 중 → 번개, 자주 뛰어오른다. 꺼지는 값은 다르다(25%·50%).
-- **조작**: 누르기 = 쓰다듬기, 끌기 = 집어 들기(놓으면 던져진다), 두 번 누르기 = 홈 창, 오른쪽 누르기 = 메뉴([한자리에 두기] = 독으로). **펫일 때는 최근 작업 목록이 없다**(누르기를 쓰다듬기가 쓴다).
+- **조작**: 누르기 = 쓰다듬기, 끌기 = 집어 들기(놓으면 던져진다), 두 번 누르기 = 홈 창, 오른쪽 누르기 = 메뉴([독으로 바꾸기] = 한자리의 독으로). **펫일 때는 최근 작업 목록이 없다**(누르기를 쓰다듬기가 쓴다).
+- **제자리에 가만히 있기**(`pet_pinned`, 기본 꺼짐 — 펫 메뉴와 설정 "화면 펫"): 걷기·뛰기·떨어지기만 멈추고 앉았다 섰다(`PetAction.Stand`)·졸기·꼬리·눈 깜박임은 남긴다(`PetBrain.Pin`). 공중이어도 그 자리에 머물고 창을 옮겨도 따라가지 않으며, 끌어다 놓으면 그곳이 새 자리(`pet_position` = 발바닥 좌표, 이 PC 전용)다. 화면 밖이면 보일 때만 안으로 끌어들인다(`PetSpot.Fit` — 저장한 값은 그대로라 모니터를 다시 꽂으면 돌아간다).
+  시간은 10분·30분·1시간·3시간·계속(`pet_pin_minutes`, 0 = 계속)이고 끝나는 시각(`pet_pinned_until`)이 지나면 저절로 풀린다. 바꿀 때는 `AppSettings.PinPet`/`UnpinPet` 만 쓴다.
 - **파일을 놓으면** 펫이 숨고 그 자리에 독이 나와(`DockWindow.ServeGuest`) 결과·앱 고르기를 맡은 뒤 펫에게 돌려준다(`GuestEnded`). 이때의 자리는 `dock_position` 에 저장하지 않는다. 목록이 화면 아래로 넘치면 독이 위로 올라간다(`_idleTop` 으로 돌아온다).
 - 콩에 딸린 창(알림·정보)은 `App.Companion.Anchor` 옆에 연다 — `desktop.MainWindow` 는 비어 있다. 메뉴·정보 창이 붙어 있는 동안 펫은 멈춘다.
 - 창 자리는 0.25초, CPU·배터리는 2초마다 UI 스레드 밖에서 읽는다. 앉거나 자면 초당 8번만 그린다. macOS 는 `CGWindowListCopyWindowInfo`(제목을 읽지 않아 화면 기록 권한이 필요 없다), Windows 는 `EnumWindows`+DWM, Linux 는 창을 못 읽어 바닥에서만 논다.
@@ -132,7 +134,7 @@ Windows 설치 프로그램(`installer/windows/app.iss`)은 트레이에 숨어 
 - **글꼴(fonts.md)**: Gowun Dodum 400 번들 + 설정에서 시스템 글꼴 선택. 파일 이름·경로는 `user` 클래스(시스템 글꼴), 고정폭은 `mono`.
 - **앱 아이콘(icons.md 방식 2)**: 새싹 콩(펫 캐릭터) + 발자국 도장, 갈색 `#A85B24`. `tool/icon/make_jacksbean_icon.py`(Pillow 필요)가 그려 `assets/icon/`·`app_icon.ico/png`·`installer/{macos,linux}` 를 모두 만든다 — 결과 이미지는 손으로 고치지 않는다. 방식 1(소품 + 고양이 배지)은 원본이 유료 이미지이고 작은 크기에서 콩이 안 보여서 바꿨다. 독·트레이의 `dock_icon.png` 는 별개다.
 - **아이콘(icons.md)**: Phosphor Duotone 하나(`Icons/DuoIcon`). 쓸 아이콘은 `scripts/gen-phosphor-icons.py`의 `ICONS`에 더하고 다시 돌린다(`PhosphorIcons.g.cs`는 직접 고치지 않는다). 단, `+` `x` `✓` 같은 단순 기호는 18px 에서 채움 사각형이 윤곽을 흐리므로 `OUTLINE_ONLY` 에 넣어 **윤곽 층만** 쓴다(규약 "Duotone 하나로 통일"의 이 앱 한정 예외 — 같은 duotone 파일의 윤곽 층이라 선 모양은 같다).
-- **설정**: 저장 키 `theme_mode accent_palette text_scale app_locale ui_font_family window_placement dock_position global_hotkey sync_repo sync_login sync_last_at startup_tips startup_tips_next dock_dropped_once recent_history pet_enabled pet_kind`. `SettingsController.Update(...)`로 바꾸면 바로 적용·(모아서)저장되고 열린 모든 창이 따라온다.
+- **설정**: 저장 키 `theme_mode accent_palette text_scale app_locale ui_font_family window_placement dock_position global_hotkey sync_repo sync_login sync_last_at startup_tips startup_tips_next dock_dropped_once recent_history pet_enabled pet_kind pet_pinned pet_pin_minutes pet_pinned_until pet_position`. `SettingsController.Update(...)`로 바꾸면 바로 적용·(모아서)저장되고 열린 모든 창이 따라온다.
 - **창 위치**: 홈 창은 `PlacementMath`로 기억·복원(window-placement.md), 새 독립 창은 `WindowPlacementHelper.OpenNear`.
 - **창 제목**: 홈 창(앱 창)은 `Jack’s Bean`, 그 밖의 보조 창·대화상자는 항상 `창 이름 — Jack’s Bean`(`WindowTitle.Of`). 새 창을 만들면 이것으로 제목을 정한다.
 - **단축키**: 설정 ⌘,/Ctrl+, · 정보 F1 · 새로 고침 F5/⌘R · 창 닫기 ⌘W · 대화상자 Esc. macOS 메뉴 막대에 정보·설정·종료.
@@ -146,7 +148,7 @@ dotnet run --project src/JackBean.App            # --home --settings --about 로
 ./scripts/publish-aot.sh                          # NativeAOT 게시 → publish/aot/JacksBean (의존성을 더할 때마다 확인)
 dotnet src/JackBean.App/bin/Debug/net10.0/JacksBean.dll --snapshot <폴더>   # 모드·색·크기·언어를 바꿔 가며 창을 PNG 로 저장(설정·정책은 매번 새 임시 폴더 — 실제 설정을 건드리지 않는다)
 ```
-테스트 650개(Domain 253 · Services 384 · Data 13). 앱이 실행 중이면 실행 파일이 잠기므로 `dotnet test tests/<프로젝트>`로 개별 실행.
+테스트 663개(Domain 261 · Services 388 · Data 14). 앱이 실행 중이면 실행 파일이 잠기므로 `dotnet test tests/<프로젝트>`로 개별 실행.
 
 ## VS Code 프로필 도구 (`vscode-profile`, Windows 전용·선택)
 Code Profiler(Flutter)를 옮긴 내장 도구. 프로젝트 폴더를 분석해 VS Code 프로필·확장·`.vscode/settings.json` 을 추천하고, 확인을 받아 적용한 뒤 `code --profile` 로 연다.
