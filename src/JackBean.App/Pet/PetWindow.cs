@@ -12,6 +12,7 @@ using JackBean.App.Views;
 using JackBean.Domain;
 using JackBean.Domain.Dock;
 using JackBean.Domain.Pet;
+using JackBean.Domain.Settings;
 using JackBean.Domain.Window;
 using JackBean.Services.Pet;
 
@@ -36,8 +37,9 @@ internal sealed class PetWindow : Window
     private TimeSpan _last, _windowsAt = TimeSpan.MinValue, _vitalsAt = TimeSpan.MinValue;
     private bool _reading, _placed;
 
-    private readonly MenuItem _home = new(), _settings = new(), _about = new(), _change = new(), _stay = new(), _hide = new(), _quit = new();
+    private readonly MenuItem _home = new(), _settings = new(), _about = new(), _change = new(), _pin = new(), _roam = new() { ToggleType = MenuItemToggleType.Radio }, _stay = new(), _hide = new(), _quit = new();
 
+    private readonly Dictionary<int, MenuItem> _pinTimes = AppSettings.PetPinChoices.ToDictionary(m => m, _ => new MenuItem { ToggleType = MenuItemToggleType.Radio });
     private readonly Dictionary<PetKind, MenuItem> _kinds = Enum.GetValues<PetKind>().ToDictionary(k => k, _ => new MenuItem { ToggleType = MenuItemToggleType.Radio });
 
     // 누르는 중: 잡은 곳(화면 좌표)과 그때 발에서 떨어진 거리. 조금이라도 끌면 집어 든 것이고, 그대로 떼면 쓰다듬은 것이다.
@@ -75,9 +77,12 @@ internal sealed class PetWindow : Window
         AddHandler(DragDrop.DragLeaveEvent, (_, _) => _brain.OfferFood(false));
         AddHandler(DragDrop.DropEvent, OnDrop);
 
-        ContextMenu = new ContextMenu { ItemsSource = new[] { _change, _home, _settings, _about, _stay, _hide, _quit } };
+        ContextMenu = new ContextMenu { ItemsSource = new[] { _change, _pin, _home, _settings, _about, _stay, _hide, _quit } };
         _change.ItemsSource = _kinds.Values;
         foreach (var (kind, item) in _kinds) item.Click += (_, _) => App.Settings.Update(x => x with { PetKind = kind });
+        _pin.ItemsSource = _pinTimes.Values.Append(_roam);
+        foreach (var (minutes, item) in _pinTimes) item.Click += (_, _) => App.Settings.Update(x => x.PinPet(minutes, DateTimeOffset.Now));
+        _roam.Click += (_, _) => App.Settings.Update(x => x.UnpinPet());
         _home.Click += (_, _) => App.OpenHome();
         _settings.Click += (_, _) => SettingsWindow.Open(this);
         _about.Click += (_, _) => Dialogs.AboutDialog.Open(this);
@@ -95,6 +100,9 @@ internal sealed class PetWindow : Window
         _kinds[PetKind.Bean].Header = s.PetBean;
         _kinds[PetKind.Cat].Header = s.PetCat;
         _kinds[PetKind.Dog].Header = s.PetDog;
+        _pin.Header = s.PetMenuPin;
+        foreach (var (minutes, item) in _pinTimes) item.Header = s.PetPinTime(minutes);
+        _roam.Header = s.DockMenuUsePet;
         _home.Header = s.DockMenuOpenWindow;
         _settings.Header = s.SettingsTooltip;
         _about.Header = s.AboutTooltip;
@@ -112,18 +120,49 @@ internal sealed class PetWindow : Window
         if (IsVisible) _brain.Pet();
     }
 
+    /// <summary>놓인 자리에 가만히 있게 하거나 다시 돌아다니게 한다. 정해 둔 자리가 없으면 지금 있는 자리를 적어 둔다.</summary>
+    public void Pin(AppSettings settings)
+    {
+        var (pinned, spot) = (settings.PetPinned, settings.PetSpot);
+        foreach (var (minutes, item) in _pinTimes) item.IsChecked = pinned && minutes == settings.PetPinMinutes;
+        _roam.IsChecked = !pinned;
+        PlaceFirst();
+        _brain.Pin(pinned);
+        if (!pinned || _grabbed) return;   // 끄는 중이면 놓을 때 적는다
+        if (spot is null) KeepSpot(); else StandAt(spot);
+    }
+
+    private void KeepSpot()
+    {
+        var spot = FitToScreen(new PetSpot(_brain.X, _brain.Y));
+        StandAt(spot);
+        App.Settings.Update(x => x.PetPinned ? x with { PetSpot = spot } : x);
+    }
+
+    private void StandAt(PetSpot spot)
+    {
+        spot = FitToScreen(spot);
+        _brain.PlaceAt(spot.X, spot.Y);
+        MoveToBrain();
+    }
+
+    private PetSpot FitToScreen(PetSpot spot) => spot.Fit(WorkAreas(), BodySize * DesktopScaling);
+
+    /// <summary>처음에는 주 모니터 위쪽에서 떨어진다.</summary>
+    private void PlaceFirst()
+    {
+        if (_placed || Screens.Primary is not { } screen) return;
+        _placed = true;
+        var work = screen.WorkingArea;
+        _brain.SetLedges(PetTerrain.Build([], WorkAreas(), BodySize * DesktopScaling));
+        _brain.PlaceAt(work.X + work.Width * 0.75, work.Y + work.Height * 0.25);
+        MoveToBrain();
+    }
+
     public void Appear()
     {
         if (IsVisible) return;
-        if (!_placed && Screens.Primary is { } screen)
-        {
-            // 처음에는 주 모니터 위쪽에서 떨어진다.
-            _placed = true;
-            var work = screen.WorkingArea;
-            _brain.SetLedges(PetTerrain.Build([], WorkAreas(), BodySize * DesktopScaling));
-            _brain.PlaceAt(work.X + work.Width * 0.75, work.Y + work.Height * 0.25);
-            MoveToBrain();
-        }
+        PlaceFirst();
         Show();
         MoveToBrain();
         _last = _clock.Elapsed;
@@ -149,6 +188,7 @@ internal sealed class PetWindow : Window
         var dt = Math.Min((now - _last).TotalSeconds, 0.1);   // 잠들었다 깨어나도 한 번에 멀리 가지 않게
         _last = now;
         ReadDesktop(now);
+        if (!_grabbed && App.Settings.Value.PetPinExpired(DateTimeOffset.Now)) App.Settings.Update(x => x.UnpinPet());
         // 메뉴나 정보 창이 붙어 있는 동안은 가만히 있는다(붙은 창이 끌려다닌다).
         if (ContextMenu?.IsOpen != true && OwnedWindows.Count == 0)
         {
@@ -186,6 +226,8 @@ internal sealed class PetWindow : Window
             var (ledges, vitals) = await Task.Run(() =>
                 (PetTerrain.Build(_windows.Read(), areas, size), readVitals ? _vitals.Read() : (PetVitals?)null));
             _brain.SetLedges(ledges);
+            // 모니터가 빠지면 남은 화면으로, 다시 꽂으면 정해 둔 자리로.
+            if (_brain.Pinned && !_grabbed && App.Settings.Value.PetSpot is { } spot) StandAt(spot);
             if (vitals is { } v) _brain.Observe(v);
         }
         finally { _reading = false; }
@@ -236,6 +278,7 @@ internal sealed class PetWindow : Window
             (vx, vy) = ((last.Point.X - first.Point.X) / seconds, (last.Point.Y - first.Point.Y) / seconds);
         }
         _brain.Release(vx, vy);
+        if (_brain.Pinned) KeepSpot();
     }
 
     private void OnDrop(object? sender, DragEventArgs e)

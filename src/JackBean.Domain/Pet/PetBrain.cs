@@ -1,6 +1,6 @@
 namespace JackBean.Domain.Pet;
 
-public enum PetAction { Walk, Sit, Sleep, Jump, Fall, Held, Happy, Eat }
+public enum PetAction { Walk, Sit, Sleep, Jump, Fall, Held, Happy, Eat, Stand }
 
 /// <summary>
 /// 펫의 움직임. 화면도 시계도 모르고, <see cref="Step"/> 에 흐른 시간을 넣으면 한 걸음 나아간다(시험은 씨앗을 정한 <see cref="Random"/> 으로).
@@ -28,19 +28,36 @@ public sealed class PetBrain(Random random)
     public PetKind Kind { get; set; }
     /// <summary>바라보는 쪽: 오른쪽 1, 왼쪽 -1.</summary>
     public int Facing { get; private set; } = 1;
+    /// <summary>놓인 자리에 가만히 있는다: 걷기·뛰기·떨어지기 없이 앉았다 섰다 하고 가끔 잔다. 공중이어도 머물고 창이 움직여도 따라가지 않는다. <see cref="Pin"/>.</summary>
+    public bool Pinned { get; private set; }
     /// <summary>창 가장자리에 있다(바닥이 아니다) — 앉을 때 다리를 아래로 늘어뜨린다.</summary>
     public bool OnWindow => _ground is { IsFloor: false };
     /// <summary>자주 그려야 하는가. 앉거나 자는 동안은 천천히 그려서 이 앱이 배터리를 쓰지 않게 한다.</summary>
-    public bool IsLively => Action is not (PetAction.Sit or PetAction.Sleep);
+    public bool IsLively => Action is not (PetAction.Sit or PetAction.Stand or PetAction.Sleep);
 
-    public void PlaceAt(double x, double y) { X = x; Y = y; Drop(0, 0); }
+    public void PlaceAt(double x, double y)
+    {
+        X = x; Y = y;
+        if (!Pinned) Drop(0, 0);
+    }
+
+    /// <summary>지금 자리에 멈추거나(true) 다시 돌아다닌다(false — 공중이면 떨어진다).</summary>
+    public void Pin(bool pinned)
+    {
+        if (Pinned == pinned) return;
+        Pinned = pinned;
+        _ground = null;
+        if (Action is PetAction.Held or PetAction.Eat) return;   // 놓거나 파일을 거둘 때 이어진다
+        if (!pinned) Drop(0, 0);
+        else if (Action is PetAction.Walk or PetAction.Jump or PetAction.Fall) Decide();
+    }
 
     public void Observe(PetVitals vitals)
     {
         var mood = PetMoods.Next(Mood, vitals);
         if (mood == Mood) return;
         Mood = mood;
-        if (Action is PetAction.Walk or PetAction.Sit or PetAction.Sleep) Decide();   // 바뀐 기분이 바로 보이게
+        if (Action is PetAction.Walk or PetAction.Sit or PetAction.Stand or PetAction.Sleep) Decide();   // 바뀐 기분이 바로 보이게
     }
 
     /// <summary>창과 화면이 바뀌었다. 서 있던 창이 옮겨졌으면 타고 가고, 닫히거나 가려졌으면 떨어진다.</summary>
@@ -68,16 +85,17 @@ public sealed class PetBrain(Random random)
         X = x; Y = y;
     }
 
-    /// <summary>놓았다 — 던진 속도(초당 데스크톱 좌표)로 날아가다 떨어진다.</summary>
+    /// <summary>놓았다 — 던진 속도(초당 데스크톱 좌표)로 날아가다 떨어진다. 가만히 있기면 놓은 자리에 머문다.</summary>
     public void Release(double vx, double vy)
     {
-        if (Action == PetAction.Held) Drop(vx, vy);
+        if (Action != PetAction.Held) return;
+        if (Pinned) Decide(); else Drop(vx, vy);
     }
 
     /// <summary>쓰다듬었다(클릭).</summary>
     public void Pet()
     {
-        if (_ground == null) return;
+        if (_ground == null && !Pinned) return;
         Action = PetAction.Happy;
         _left = HappySeconds;
     }
@@ -86,7 +104,7 @@ public sealed class PetBrain(Random random)
     public void OfferFood(bool offered)
     {
         if (offered) { if (Action != PetAction.Held) Action = PetAction.Eat; }
-        else if (Action == PetAction.Eat) { if (_ground == null) Drop(0, 0); else Decide(); }
+        else if (Action == PetAction.Eat) Decide();
     }
 
     // ── 시간 ────────────────────────────────────────────────────────────────────────
@@ -98,7 +116,7 @@ public sealed class PetBrain(Random random)
             case PetAction.Walk: Walk(dt); break;
             case PetAction.Jump: Fly(dt); break;
             case PetAction.Fall: FallDown(dt); break;
-            case PetAction.Sit or PetAction.Sleep or PetAction.Happy:
+            case PetAction.Sit or PetAction.Stand or PetAction.Sleep or PetAction.Happy:
                 if ((_left -= dt) <= 0) Decide();
                 break;
         }
@@ -190,6 +208,7 @@ public sealed class PetBrain(Random random)
 
     private void Decide()
     {
+        if (Pinned) { Rest(); return; }
         if (_ground is null) { Drop(0, 0); return; }
         // 걷기·뛰어오르기·앉기, 나머지는 자기.
         var (walk, jump, sit) = Mood switch
@@ -202,9 +221,22 @@ public sealed class PetBrain(Random random)
         var roll = random.NextDouble();
         if (roll < walk) StartWalk();
         else if (roll < walk + jump) { if (!StartJump()) StartWalk(); }
-        else if (roll < walk + jump + sit) { Action = PetAction.Sit; _left = 4 + random.NextDouble() * 8; }
-        else { Action = PetAction.Sleep; _left = 15 + random.NextDouble() * 25; }
+        else if (roll < walk + jump + sit) SitDown();
+        else FallAsleep();
     }
+
+    /// <summary>제자리에서 할 일: 서 있었으면 앉거나 자고, 아니면 일어선다.</summary>
+    private void Rest()
+    {
+        if (Action != PetAction.Stand) { Action = PetAction.Stand; _left = 4 + random.NextDouble() * 8; return; }
+        var asleep = 1 - Nature.Walk - Nature.Jump - Nature.Sit;
+        var sleep = Mood switch { PetMood.Hot => 0, PetMood.Tired => 0.75, _ => asleep / (asleep + Nature.Sit) };
+        if (random.NextDouble() < sleep) FallAsleep(); else SitDown();
+    }
+
+    private void SitDown() { Action = PetAction.Sit; _left = 4 + random.NextDouble() * 8; }
+
+    private void FallAsleep() { Action = PetAction.Sleep; _left = 15 + random.NextDouble() * 25; }
 
     private void StartWalk()
     {

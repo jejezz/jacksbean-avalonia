@@ -136,6 +136,65 @@ public class PetTests
         Assert.Equal(PetAction.Fall, pet.Action);
     }
 
+    [Theory]
+    [InlineData(PetKind.Bean)]
+    [InlineData(PetKind.Cat)]
+    [InlineData(PetKind.Dog)]
+    public void 가만히_있기면_공중이어도_그_자리에서_앉았다_섰다만_한다(PetKind kind)
+    {
+        var pet = new PetBrain(new Random(2)) { Kind = kind };
+        pet.SetLedges(Terrain());
+        pet.PlaceAt(500, 100);
+        pet.Pin(true);
+        var seen = new HashSet<PetAction>();
+        Run(pet, 1200, () => { seen.Add(pet.Action); Assert.Equal((500d, 100d), (pet.X, pet.Y)); });
+        Assert.Equal([PetAction.Sit, PetAction.Sleep, PetAction.Stand], seen.Order());
+        pet.Observe(new PetVitals(0.9, 0.8, false));   // CPU 가 바빠도 뛰지 않는다
+        Run(pet, 600, () => Assert.Equal((500d, 100d), (pet.X, pet.Y)));
+    }
+
+    [Fact]
+    public void 가만히_있기면_끌어다_놓은_곳에_머물고_던져지지_않는다()
+    {
+        var pet = Landed(Terrain());
+        pet.Pin(true);
+        pet.Grab();
+        pet.MoveTo(300, 250);
+        pet.Release(900, -900);
+        Run(pet, 30, () => Assert.Equal((300d, 250d), (pet.X, pet.Y)));
+        pet.Pet();
+        Assert.Equal(PetAction.Happy, pet.Action);
+        pet.OfferFood(true);
+        Assert.Equal(PetAction.Eat, pet.Action);
+        pet.OfferFood(false);
+        Run(pet, 30, () => Assert.Equal((300d, 250d), (pet.X, pet.Y)));
+    }
+
+    [Fact]
+    public void 가만히_있기면_창이_움직여도_따라가지_않고_풀면_떨어져_다시_돌아다닌다()
+    {
+        var pet = Landed(Terrain(Win(7, 200, 300, 600, 300)));
+        var at = (pet.X, pet.Y);
+        pet.Pin(true);
+        pet.SetLedges(Terrain(Win(7, 260, 350, 600, 300)));
+        Run(pet, 5);
+        Assert.Equal(at, (pet.X, pet.Y));
+        pet.SetLedges(Terrain());
+        pet.Pin(false);
+        Assert.Equal(PetAction.Fall, pet.Action);
+        var walked = false;
+        Run(pet, 300, () => walked |= pet.Action == PetAction.Walk);
+        Assert.True(walked);
+        Assert.Equal(800, pet.Y);
+    }
+
+    [Theory]
+    [InlineData(500, 400, 500, 400)]
+    [InlineData(-50, 10, 0, 80)]          // 왼쪽 위 밖 — 키만큼 띄운다
+    [InlineData(5000, 5000, 2000, 1200)]  // 가까운 모니터로
+    public void 가만히_있는_자리는_화면_안으로_끌어들인다(double x, double y, double fitX, double fitY) =>
+        Assert.Equal(new PetSpot(fitX, fitY), new PetSpot(x, y).Fit([Screen, new RectD(1000, 0, 1000, 1200)], Size));
+
     [Fact]
     public void 고양이는_더_자고_강아지는_더_걷는다()
     {
