@@ -42,15 +42,6 @@ public sealed class DockExpansion : IDisposable
         }, null, ShrinkDelay, Timeout.InfiniteTimeSpan);
     }
 
-    /// <summary>기다리지 않고 줄인다 — 창을 숨긴 뒤처럼 보일 프레임이 없을 때.</summary>
-    public void ShrinkNow()
-    {
-        CancelTimer();
-        if (!IsExpanded) return;
-        IsExpanded = false;
-        _onChanged(false);
-    }
-
     private void CancelTimer() { _timer?.Dispose(); _timer = null; }
 
     public void Dispose() => CancelTimer();

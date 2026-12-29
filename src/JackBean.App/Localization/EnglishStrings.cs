@@ -206,12 +206,12 @@ public sealed class EnglishStrings : IAppStrings
     public string SettingsHotkeyToggle(string combo) => $"Hide or show the dock with {combo}";
     public string SettingsHotkeyNote => "Works from any app. It won't turn on if another app already uses the same shortcut.";
     public string SettingsPet => "Screen pet";
-    public string SettingsPetToggle => "Let the bean roam the screen";
-    public string SettingsPetNote => "It sits on the edges of open windows, runs and sweats when the CPU is busy, and naps when the battery is low. Turn it off to send everyone home and keep the bean in one place as a dock. You can drop files on the bean, the cat, the dog, or the dock.";
-    public string SettingsPetCat => "Bring a cat along";
-    public string SettingsPetDog => "Bring a dog along";
-    public string PetMenuSendCatHome => "Send the Cat Home";
-    public string PetMenuSendDogHome => "Send the Dog Home";
+    public string SettingsPetToggle => "Let a pet roam the screen";
+    public string SettingsPetNote => "It sits on the edges of open windows, runs and sweats when the CPU is busy, and naps when the battery is low. Turn it off to keep the bean in one place as a dock. Dropping files works either way.";
+    public string PetBean => "Bean";
+    public string PetCat => "Cat";
+    public string PetDog => "Dog";
+    public string PetMenuChange => "Change Pet";
     public string DockMenuUsePet => "Let It Roam";
     public string PetMenuUseDock => "Keep It in One Place";
     public string TrayHidePet => "Hide Pet";
@@ -235,7 +235,7 @@ public sealed class EnglishStrings : IAppStrings
         TipId.AlwaysOpen => "When picking an app on the dock, turn on Always Open This Way to skip the question next time.",
         TipId.OpenHome => "Double-click the bean to open the home window, where you can see and edit rules and apps.",
         TipId.HideDock => "Click the bean icon in the notification area to hide or show the dock.",
-        _ => "Sign in to GitHub under Settings → Sync to keep your rules the same on other PCs.",
+        _ => "Sign in to Google under Settings → Sync to keep your rules the same on other PCs.",
     };
     public string TipDontShowAgain => "Don't Show Again";
     public string DockMenuShowTip => "Show a Tip";
@@ -246,17 +246,25 @@ public sealed class EnglishStrings : IAppStrings
     public string StartupFailed(string error) => $"Couldn't change the startup setting: {error}";
     public string HomeSyncNow => "Sync now";
     public string SettingsSectionSync => "Sync";
-    public string SyncTitle => "Policy sync (GitHub)";
-    public string SyncDescription => "Upload and download the policy file through a GitHub repository so several PCs share the same rules. You don’t need git, and the sign-in token is kept only in this PC’s secure storage (Credential Manager, Keychain).";
+    public string SyncTitle => "Policy sync (Google Drive)";
+    public string SyncDescription => "Upload and download the policy file through your Google Drive so several PCs share the same rules. The sign-in token is kept only in this PC’s secure storage (Credential Manager, Keychain).";
     public string SyncSignedInAs(string login) => $"Signed in as {login}.";
-    public string SyncSignIn => "Sign in to GitHub";
+    public string SyncSignIn => "Sign in to Google";
     public string SyncSignOut => "Sign out";
     public string SyncReauth => "Your sign-in expired or was rejected. Please sign in again.";
-    public string SyncRepoLabel => "Repository";
-    public string SyncRepoNone => "No repository chosen for syncing yet.";
-    public string SyncRepoCurrent(string repo) => repo;
-    public string SyncChooseRepo => "Choose repository…";
     public string SyncNoSecureStore => "Secure storage isn’t available on this PC, so you stay signed in only for this run.";
+    public string SyncNotConfigured => "This build has no Google sign-in, so sync isn’t available.";
+    public string SyncLoginWait => "Choose your Google account in the browser and allow access. The app can see only the files it created, not the rest of your Drive.";
+    public string SyncOpenAgain => "Open browser again";
+    public string SyncLoginDone => "You’re signed in. Close this window and return to the app.";
+    public string SyncMoveTitle => "Move from GitHub to Google Drive";
+    public string SyncMoveNote(string repo) => $"This PC has been syncing with the GitHub repository “{repo}”. Sync now uses Google Drive. Moving merges the rules from GitHub, uploads them to Drive, and leaves a “moved” mark in the repository (the repository isn’t deleted). Older versions of the app stop syncing when they see the mark, so update your other PCs too and move them with the same Google account.";
+    public string SyncMove => "Move to Google Drive";
+    public string SyncMoving => "Moving…";
+    public string SyncMoved => "Moved to Google Drive.";
+    public string SyncMoveFailed(string error) => $"Couldn’t move: {error}";
+    public string SyncSkip => "Start without GitHub…";
+    public string SyncSkipConfirm(string repo) => $"Google Drive sync will start with only the rules on this PC, without getting the ones in “{repo}”. Changes that other PCs uploaded only to GitHub won’t arrive. Use this if the repository is gone or you can’t sign in.";
     public string GitHubLoginTitle => "Sign in to GitHub";
     public string GitHubLoginWait => "Enter the code below in your browser and approve. (The browser opens automatically.)";
     public string GitHubLoginWaiting => "Waiting for approval…";
@@ -267,23 +275,11 @@ public sealed class EnglishStrings : IAppStrings
     public string GitHubSignInButton => "Sign in";
     public string GitHubNoClientId => "Browser sign-in isn’t configured in this build, so you can only sign in with a token.";
     public string GitHubLoginFailed(string error) => $"Couldn’t sign in: {error}";
-    public string RepoDialogTitle => "Repository to sync";
-    public string RepoLoading => "Loading repositories…";
-    public string RepoNone => "No repositories available. Create one above.";
-    public string RepoAppRepo => "Used by this app before";
-    public string RepoPublicWarning => "Public repository — everyone can see the policy";
-    public string RepoPublicConfirm(string repo) => $"“{repo}” is a public repository, so the policy (app paths, …) would be visible to everyone. Connect anyway?";
-    public string RepoCreateTitle => "Create a new repository";
-    public string RepoExistingTitle => "Or pick an existing one";
-    public string RepoCreateButton => "Create (private)";
-    public string RepoConnect => "Connect";
-    public string RepoConnected(string repo) => $"Connected to “{repo}”.";
-    public string RepoFailed(string error) => $"Couldn’t handle the repository: {error}";
     public string SyncNow => "Sync now";
     public string SyncRunning => "Syncing…";
     public string SyncNever => "Never synced yet.";
     public string SyncLast(string when) => $"Last synced: {when}";
-    public string SyncDone(bool received, bool pushed) => received && pushed ? "Exchanged changes." : received ? "Received changes from GitHub." : pushed ? "Uploaded this PC’s changes." : "Already identical — nothing changed.";
+    public string SyncDone(bool received, bool pushed) => received && pushed ? "Exchanged changes." : received ? "Received changes from another PC." : pushed ? "Uploaded this PC’s changes." : "Already identical — nothing changed.";
     public string SyncFailed(string error) => $"Couldn't sync: {error}";
     public string SyncConflicts(int count) => $"{count} conflict(s) were merged in favor of the more recent edit.";
     public string SyncNote(JackBean.Domain.Policy.MergeNote note)
@@ -291,9 +287,9 @@ public sealed class EnglishStrings : IAppStrings
         var what = (note.Item == JackBean.Domain.Policy.MergeItemKind.App ? "App" : "Rule") + $" “{note.Id}”";
         return note.Kind switch
         {
-            JackBean.Domain.Policy.MergeNoteKind.ConflictResolved => $"{what}: edited on both sides; used the more recent one ({(note.Detail == "remote" ? "GitHub" : "this PC")}).",
-            JackBean.Domain.Policy.MergeNoteKind.RemovedWithTheOtherSide => $"{what}: removed because it was deleted on {(note.Detail == "remote" ? "GitHub" : "the other PC")}.",
-            JackBean.Domain.Policy.MergeNoteKind.KeptEditedOverDelete => $"{what}: kept because it was edited on {(note.Detail == "remote" ? "GitHub" : "this PC")} after being deleted.",
+            JackBean.Domain.Policy.MergeNoteKind.ConflictResolved => $"{what}: edited on both sides; used the more recent one ({(note.Detail == "remote" ? "another PC" : "this PC")}).",
+            JackBean.Domain.Policy.MergeNoteKind.RemovedWithTheOtherSide => $"{what}: removed because it was deleted on {(note.Detail == "remote" ? "another PC" : "this PC")}.",
+            JackBean.Domain.Policy.MergeNoteKind.KeptEditedOverDelete => $"{what}: kept because it was edited on {(note.Detail == "remote" ? "another PC" : "this PC")} after being deleted.",
             _ => $"{what}: fixed something that didn’t fit after merging ({note.Detail}).",
         };
     }
@@ -391,7 +387,8 @@ public sealed class EnglishStrings : IAppStrings
     public string HomeRestoreDefaultsNote => "Caution: Restore default policy replaces all current rules and apps with the defaults. Rules and apps you made are removed (the previous contents are kept as a .backup file and can be restored with Undo last change), and if sync is on, the next Sync now may spread this change to your other PCs.";
     public string HomePolicyModified(string when) => $"File modified: {when}";
     public string HomeSyncLast(string when) => $"Last sync: {when}";
-    public string HomeSyncStateOff => "Not syncing — connect GitHub in Settings to share it with other PCs";
+    public string HomeSyncStateOff => "Not syncing — sign in to Google in Settings to share it with other PCs";
+    public string HomeSyncStateMove => "Sync now uses Google Drive — move it under Settings → Sync";
     public string HomeSyncStateNever => "Connected, but never synced";
     public string HomeSyncStateUpToDate => "Up to date — nothing changed on this PC since the last sync";
     public string HomeSyncStateLocalChanged => "Changed on this PC — press Sync now to upload";

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using JackBean.Domain.Pet;
 using JackBean.Domain.Theme;
 
 namespace JackBean.Domain.Settings;
@@ -33,6 +34,9 @@ public abstract class LenientEnumConverter<T> : JsonConverter<T> where T : struc
 
 public sealed class ThemeModeConverter() : LenientEnumConverter<ThemeMode>(
     ("system", ThemeMode.System), ("light", ThemeMode.Light), ("dark", ThemeMode.Dark));
+
+public sealed class PetKindConverter() : LenientEnumConverter<PetKind>(
+    ("bean", PetKind.Bean), ("cat", PetKind.Cat), ("dog", PetKind.Dog));
 
 public sealed class ColorPaletteConverter() : LenientEnumConverter<ColorPalette>(
     ("saturn", ColorPalette.Saturn), ("teal", ColorPalette.Teal), ("amber", ColorPalette.Amber),

@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using JackBean.Domain.Dock;
+using JackBean.Domain.Pet;
 using JackBean.Domain.Theme;
 using JackBean.Domain.Window;
 
@@ -84,11 +85,15 @@ public sealed record AppSettings
     [JsonPropertyName("vscode_path")]
     public string? VsCodePath { get; init; }
 
-    /// <summary>정책을 동기화할 GitHub 저장소(`소유자/이름`). null 이면 동기화를 쓰지 않는다. 토큰은 설정 파일이 아니라 OS 보안 저장소에만 둔다.</summary>
+    /// <summary>정책을 동기화하는 Google 계정(표시용). null 이면 로그인하지 않았다. 토큰은 설정 파일이 아니라 OS 보안 저장소에만 둔다.</summary>
+    [JsonPropertyName("sync_account")]
+    public string? SyncAccount { get; init; }
+
+    /// <summary>v0.5.0 까지 정책을 동기화하던 GitHub 저장소(`소유자/이름`). 값이 있으면 아직 Google Drive 로 옮기지 않은 것이고, 옮기면 null 이 된다.</summary>
     [JsonPropertyName("sync_repo")]
     public string? SyncRepo { get; init; }
 
-    /// <summary>GitHub 에 로그인한 사용자 이름(표시용). 토큰이 아니다.</summary>
+    /// <summary>v0.5.0 까지 쓰던 GitHub 사용자 이름. Google Drive 로 옮기면 null 이 된다.</summary>
     [JsonPropertyName("sync_login")]
     public string? SyncLogin { get; init; }
 
@@ -104,17 +109,14 @@ public sealed record AppSettings
     [JsonPropertyName("startup_tips_next")]
     public int StartupTipsNext { get; init; }
 
-    /// <summary>콩이 독 대신 화면을 돌아다니는 펫이 된다(기본 켜짐). 끄면 한자리에 떠 있는 독.</summary>
+    /// <summary>독 대신 펫이 화면을 돌아다닌다(기본 켜짐). 끄면 한자리에 떠 있는 독.</summary>
     [JsonPropertyName("pet_enabled")]
     public bool PetEnabled { get; set; } = true;   // init 이 아니다 — 아래 설명
 
-    /// <summary>고양이도 콩과 함께 돌아다닌다(기본 꺼짐). <see cref="PetEnabled"/> 가 꺼져 있으면 나오지 않는다.</summary>
-    [JsonPropertyName("pet_cat")]
-    public bool PetCat { get; init; }
-
-    /// <summary>강아지도 콩과 함께 돌아다닌다(기본 꺼짐). <see cref="PetEnabled"/> 가 꺼져 있으면 나오지 않는다.</summary>
-    [JsonPropertyName("pet_dog")]
-    public bool PetDog { get; init; }
+    /// <summary>화면 펫의 모습(콩·고양이·강아지 가운데 하나, 기본 콩). 한자리의 독은 늘 콩이다.</summary>
+    [JsonPropertyName("pet_kind")]
+    [JsonConverter(typeof(PetKindConverter))]
+    public PetKind PetKind { get; init; }
 
     /// <summary>독에 한 번이라도 놓아 보았다 — 그 전에는 "콩에 끌어다 놓으세요" 팁만 보인다.</summary>
     [JsonPropertyName("dock_dropped_once")]

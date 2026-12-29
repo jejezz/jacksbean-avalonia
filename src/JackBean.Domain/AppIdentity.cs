@@ -42,7 +42,14 @@ public static class AppIdentity
     public static string UpdateServerUrl { get; } = Get("AppUpdateServer")?.Trim() ?? "";
 
     /// <summary>
-    /// GitHub 브라우저 로그인(Device Flow)에 쓰는 OAuth App 의 Client ID. 비밀이 아니다. 비어 있으면 토큰 입력 로그인만 쓴다.
+    /// Google 로그인에 쓰는 OAuth 클라이언트(종류: 데스크톱 앱). 비어 있으면 동기화를 쓸 수 없다.
+    /// 값은 빌드할 때 Directory.Build.targets 가 넣는다. 저장소에는 적지 않는다.
+    /// </summary>
+    public static string GoogleClientId { get; } = Get("GoogleClientId")?.Trim() ?? "";
+    public static string GoogleClientSecret { get; } = Get("GoogleClientSecret")?.Trim() ?? "";
+
+    /// <summary>
+    /// GitHub 브라우저 로그인(Device Flow)에 쓰는 OAuth App 의 Client ID. Google Drive 로 옮길 때만 쓴다. 비밀이 아니다. 비어 있으면 토큰 입력 로그인만 쓴다.
     /// 원본은 Directory.Build.props 의 AppGitHubClientId(로컬은 git 제외 파일 Directory.Build.local.props).
     /// </summary>
     public static string GitHubClientId { get; } = Get("AppGitHubClientId")?.Trim() ?? "";

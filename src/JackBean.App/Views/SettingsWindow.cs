@@ -9,6 +9,7 @@ using Avalonia.Threading;
 using JackBean.App.Tools;
 using JackBean.App.Tray;
 using JackBean.Domain;
+using JackBean.Domain.Pet;
 using JackBean.Domain.Settings;
 using JackBean.Domain.Theme;
 using JackBean.Services.CodeProfiles;
@@ -320,37 +321,58 @@ public sealed class SettingsWindow : Window
         page.Children.Add(Heading(s.SyncTitle, first: true));
         page.Children.Add(new TextBlock { Text = s.SyncDescription, TextWrapping = TextWrapping.Wrap });
 
-        // 로그인
-        page.Children.Add(Heading(s.SyncSignIn));
-        var github = App.Github;
-        if (github.LoggedIn)
+        var drive = App.Drive;
+        if (!drive.Configured) page.Children.Add(Small(s.SyncNotConfigured));
+
+        // GitHub 와 맞추던 PC 는 먼저 옮긴다(옮기면서 Google 에도 로그인한다).
+        if (drive.NeedsMove)
         {
-            page.Children.Add(new TextBlock { Text = s.SyncSignedInAs(github.Login!), TextWrapping = TextWrapping.Wrap });
-            var signOut = new Button { Content = s.SyncSignOut, HorizontalAlignment = HorizontalAlignment.Left };
-            signOut.Click += (_, _) => { github.SignOut(); Rebuild(); };
-            page.Children.Add(signOut);
-            if (!github.TokenPersistent) page.Children.Add(Small(s.SyncNoSecureStore));
+            var repo = App.Migration.Repo!;
+            page.Children.Add(Heading(s.SyncMoveTitle));
+            page.Children.Add(new TextBlock { Text = s.SyncMoveNote(repo), TextWrapping = TextWrapping.Wrap });
+            var move = new Button { Content = App.SyncRunning ? s.SyncMoving : s.SyncMove, IsEnabled = drive.Configured && !App.SyncRunning };
+            move.Classes.Add("accent");
+            move.Click += async (_, _) =>
+            {
+                if ((!drive.LoggedIn || drive.NeedsReauth) && !await Dialogs.GoogleLoginDialog.ShowAsync(this)) { Rebuild(); return; }
+                if (!App.Migration.LoggedIn && !await Dialogs.GitHubLoginDialog.ShowAsync(this)) { Rebuild(); return; }
+                await App.MoveToDriveAsync();
+            };
+            var skip = new Button { Content = s.SyncSkip, IsEnabled = drive.Configured && !App.SyncRunning };
+            skip.Click += async (_, _) =>
+            {
+                var choice = await Dialogs.MessageDialog.ShowAsync(this, s.SyncMoveTitle, s.SyncSkipConfirm(repo), [s.SyncSkip.TrimEnd('…'), s.CommonCancel], defaultIndex: 1, cancelIndex: 1);
+                if (choice != 0) return;
+                App.Migration.Skip();
+                if (!drive.LoggedIn) await Dialogs.GoogleLoginDialog.ShowAsync(this);
+                Rebuild();
+            };
+            page.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { move, skip } });
         }
-        if (!github.LoggedIn || github.NeedsReauth)
+
+        // 로그인
+        if (drive.LoggedIn)
         {
-            if (github.NeedsReauth)
+            page.Children.Add(Heading(s.SyncSignIn));
+            page.Children.Add(new TextBlock { Text = s.SyncSignedInAs(drive.Account!), TextWrapping = TextWrapping.Wrap });
+            var signOut = new Button { Content = s.SyncSignOut, HorizontalAlignment = HorizontalAlignment.Left, IsEnabled = !App.SyncRunning };
+            signOut.Click += (_, _) => { drive.SignOut(); Rebuild(); };
+            page.Children.Add(signOut);
+            if (!drive.TokenPersistent) page.Children.Add(Small(s.SyncNoSecureStore));
+        }
+        if (drive.Configured && !drive.NeedsMove && (!drive.LoggedIn || drive.NeedsReauth))
+        {
+            if (drive.NeedsReauth)
             {
                 var warn = new TextBlock { Text = s.SyncReauth, TextWrapping = TextWrapping.Wrap };
                 warn.Classes.Add("failed");
                 page.Children.Add(warn);
             }
-            var signIn = new Button { Content = s.SyncSignIn, HorizontalAlignment = HorizontalAlignment.Left };
+            var signIn = new Button { Content = s.SyncSignIn, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 12, 0, 0) };
             signIn.Classes.Add("accent");
-            signIn.Click += async (_, _) => { if (await Dialogs.GitHubLoginDialog.ShowAsync(this)) Rebuild(); };
+            signIn.Click += async (_, _) => { if (await Dialogs.GoogleLoginDialog.ShowAsync(this)) Rebuild(); };
             page.Children.Add(signIn);
         }
-
-        // 저장소
-        page.Children.Add(Heading(s.SyncRepoLabel));
-        page.Children.Add(new TextBlock { Text = github.Repo is { Length: > 0 } repo ? s.SyncRepoCurrent(repo) : s.SyncRepoNone, TextWrapping = TextWrapping.Wrap, Classes = { "user" } });
-        var choose = new Button { Content = s.SyncChooseRepo, HorizontalAlignment = HorizontalAlignment.Left, IsEnabled = github.LoggedIn };
-        choose.Click += async (_, _) => { if (await Dialogs.GitHubRepoDialog.ShowAsync(this)) Rebuild(); };
-        page.Children.Add(choose);
 
         // 동기화
         var syncButton = new Button { HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 16, 0, 0) };
@@ -361,7 +383,7 @@ public sealed class SettingsWindow : Window
         void Refresh()
         {
             syncButton.Content = App.SyncRunning ? s.SyncRunning : s.SyncNow;
-            syncButton.IsEnabled = App.Github.CanSync && !App.SyncRunning;
+            syncButton.IsEnabled = drive.CanSync && !App.SyncRunning;
             var last = App.Settings.Value.SyncLastAt;
             status.Text = last is { } at ? s.SyncLast(at.ToLocalTime().ToString("g", System.Globalization.CultureInfo.CurrentCulture)) : s.SyncNever;
             summary.Text = App.LastSyncSummary ?? "";
@@ -373,7 +395,7 @@ public sealed class SettingsWindow : Window
         Closed += (_, _) => App.SyncChanged -= onSync;
         _refreshers.Add(Refresh);
         Refresh();
-        page.Children.Add(syncButton);
+        if (!drive.NeedsMove) page.Children.Add(syncButton);   // 옮기기 전에는 누를 수 없는 버튼을 보이지 않는다
         page.Children.Add(status);
         page.Children.Add(summary);
         page.Children.Add(Small(s.SyncOsNote, 0.7));
@@ -417,19 +439,13 @@ public sealed class SettingsWindow : Window
         };
         _refreshers.Add(() => pet.IsChecked = App.Settings.Value.PetEnabled);   // 펫·독 메뉴에서 바꿔도 따라간다
         page.Children.Add(pet);
-        void Friend(string label, Func<AppSettings, bool> read, Func<AppSettings, bool, AppSettings> write)
-        {
-            var friend = new ToggleSwitch { IsChecked = read(App.Settings.Value), IsEnabled = App.Settings.Value.PetEnabled, OnContent = label, OffContent = label };
-            friend.IsCheckedChanged += (_, _) =>
-            {
-                var on = friend.IsChecked == true;
-                if (on != read(App.Settings.Value)) App.Settings.Update(x => write(x, on));
-            };
-            _refreshers.Add(() => (friend.IsChecked, friend.IsEnabled) = (read(App.Settings.Value), App.Settings.Value.PetEnabled));
-            page.Children.Add(friend);
-        }
-        Friend(s.SettingsPetCat, x => x.PetCat, (x, on) => x with { PetCat = on });
-        Friend(s.SettingsPetDog, x => x.PetDog, (x, on) => x with { PetDog = on });
+        var kinds = Segmented(
+            [(s.PetBean, PetKind.Bean), (s.PetCat, PetKind.Cat), (s.PetDog, PetKind.Dog)],
+            () => App.Settings.Value.PetKind,
+            v => App.Settings.Update(x => x with { PetKind = v }));
+        kinds.IsEnabled = App.Settings.Value.PetEnabled;
+        _refreshers.Add(() => kinds.IsEnabled = App.Settings.Value.PetEnabled);
+        page.Children.Add(kinds);
         page.Children.Add(Note(s.SettingsPetNote));
 
         if (App.Startup.IsSupported)

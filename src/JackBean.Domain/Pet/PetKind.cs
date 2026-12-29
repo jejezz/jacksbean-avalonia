@@ -1,6 +1,6 @@
 namespace JackBean.Domain.Pet;
 
-/// <summary>화면에 나오는 친구. 콩은 늘 있고(파일을 여는 독이기도 하다), 고양이·강아지는 설정에서 더한다.</summary>
+/// <summary>화면 펫의 모습. 한 번에 하나만 나오고 설정이나 펫 메뉴에서 바꾼다.</summary>
 public enum PetKind { Bean, Cat, Dog }
 
 /// <summary>

@@ -32,27 +32,29 @@ Flutter 판(`jacksbean-flutter`, 개발 종료)에서 C#/Avalonia(.NET 10)로 �
 파일이 멀쩡할 때는 정책 카드의 **[기본 정책으로 되돌리기]**(`PolicyStore.RestoreDefaultsAsync`)가 늘 있다: 확인 대화상자 뒤 규칙·앱만 기본 정책으로 바꾸고(모르는 최상위 키는 보존) 이전 내용을 `.backup-날짜시각` 으로 남기며 [실행 취소]로 되돌릴 수 있다 — 새 기본 규칙을 받고 싶을 때.
 
 ## 홈 창 구성
-위에서부터: **요약 띠**(규칙 수 · 앱 수[내장 개수] · 동기화 상태·저장소·마지막 시각 · 정책 파일 이름과 OS) → 경고(있으면) → **규칙 카드** → **앱 카드** → 정책 파일 카드(경로·[다시 읽기][정책 파일 열기][마지막 변경 되돌리기][기본 정책으로 되돌리기][지금 동기화]).
+위에서부터: **요약 띠**(규칙 수 · 앱 수[내장 개수] · 동기화 상태·계정·마지막 시각 · 정책 파일 이름과 OS) → 경고(있으면) → **규칙 카드** → **앱 카드** → 정책 파일 카드(경로·[다시 읽기][정책 파일 열기][마지막 변경 되돌리기][기본 정책으로 되돌리기][지금 동기화]).
 규칙 카드는 한 줄이 `아이콘 · 대상 이름(+종류) → 확장자 칩(앞 6개 + `+N`) → 연결한 앱 칩`이고, 줄을 누르면 규칙 편집 창이 그 종류의 구역으로 열린다. 줄의 모양은 `Domain/Policy/RulePresentation`(제목: 규칙 id 가 묶음 id 와 같거나 `images` 처럼 복수형이면 묶음 이름, 아이콘: 묶음별).
 앱 카드는 타일(아이콘 · 이름 · 명령 한 줄 · [내장] 배지 · 쓰는 규칙 수 · **[열기]**)이다. **[열기]** 는 앱을 한 번 띄워 보는 시험이다: 외부 앱은 대상 없이 실행하고(`AppLauncher.ArgsForTryOut` — `{path}`·`{paths}` 와 그 바로 앞 옵션을 빼고, `explorer.exe`·`open`·`xdg-open` 에는 사용자 폴더를 준다), 내장 도구는 파일 선택 창을 거쳐 그 파일로 연다(`{paths}` 를 받는 앱은 여러 개). 실패하면 스낵바.
 
-## 정책 동기화 (GitHub)
-설정 창 "동기화" 구역: **GitHub 로그인 → 저장소 고르기(새로 만들기/기존 선택) → [지금 동기화]**(홈 창 정책 카드에도 같은 버튼). **버튼으로 직접**만 한다(자동 동기화 없음). 같은 방식을 Notes2Hub(`../../FLUTTER/notes2hub-flutter`)가 먼저 쓴다 — 참고: `lib/github/device_flow.dart`, `github_api.dart`, `sync/sync_service.dart`.
-- **로그인**(`Services/GitHub`): 브라우저 로그인(Device Flow, `DeviceFlow`) — 코드를 보여 주고 브라우저를 열면 사용자가 승인하고 앱이 토큰을 기다린다. **Client ID 가 있어야 한다**(`AppIdentity.GitHubClientId` ← `Directory.Build.props` 의 `AppGitHubClientId`; 로컬은 git 제외 파일 `Directory.Build.local.props`(견본 `.example`), 배포는 `-p:AppGitHubClientId=`). Client ID 가 없는 빌드는 **토큰(PAT, repo 권한) 입력 로그인만** 보인다. 토큰은 **OS 보안 저장소에만**(`ITokenStore`: Windows 자격 증명 관리자 · macOS 키체인(`security`) · Linux `secret-tool`, 없으면 이번 실행 동안만 메모리) — 설정 파일(`sync_login` = 이름만, `sync_repo` = `소유자/이름`)·로그·정책 파일에는 남기지 않는다.
-- **저장소**: 새로 만들기(비공개, `auto_init` — 빈 저장소는 Contents API 로 올리기 어렵다) 또는 계정의 저장소 중 선택. 연결하면 GitHub 토픽 `jacksbean` 을 붙여서 다른 PC 에서 로그인하면 그 저장소가 맨 위에 제안된다. 공개 저장소는 경고 후 확인.
-- **동기화**(`GitHubSyncService` → `PolicySync` → `IPolicyRemote`): **git 이 필요 없다** — GitHub REST Contents API 로 저장소 루트의 `policy.<os>.json` 하나를 읽고 쓴다. 읽을 때 받은 sha 를 올릴 때 함께 보내서 그 사이 다른 PC 가 올렸으면 409/422(`GitHubConflictException`) → 다시 읽어 합친다(최대 3번). 흐름: 원격 파일 읽기 → 원격·이 PC·base(`sync/base.<os>.json`, 마지막 동기화 때의 모습)를 `PolicyMerger` 로 **앱·규칙 단위 3-way 합치기** → 이 PC 파일 고치기(`PolicyStore.ReplaceAsync`, 실행 취소 기록을 비운다) → 달라졌으면 올리기 → base 갱신. 어느 쪽 파일이 깨져 있으면 아무것도 쓰지 않는다. 401 은 "다시 로그인"(`NeedsReauth`), 네트워크 실패는 `Offline`.
-- OS 별 파일(`policy.<os>.json`)을 각자 동기화한다(같은 OS 끼리 공유). 합치기 규칙: 한쪽만 바뀌면 그쪽, 양쪽이 다르게 바뀌면 `updated` 가 더 최근인 쪽(같으면 이 PC), 한쪽에서 지운 것은 이쪽이 그 뒤로 안 고쳤으면 따라 지우고 고쳤으면 남긴다, base 가 없으면(처음) 합집합. 합친 뒤 어긋난 것은 편집 때와 같은 규칙으로 고친다(확장자는 한 규칙에만, 드라이브·폴더·파일 규칙은 하나씩, 없는 앱은 규칙에서 뺌). 앱도 `updated` 를 가진다.
-- 시험은 가짜 GitHub 서버(`FakeGitHub`, HttpMessageHandler)로 한다 — 사용자·저장소·토픽·Contents API(sha 잠금)·Device Flow.
+## 정책 동기화 (Google Drive)
+설정 창 "동기화" 구역: **Google 로그인 → [지금 동기화]**(홈 창 정책 카드에도 같은 버튼). **버튼으로 직접**만 한다(자동 동기화 없음). 공통 설계는 application-release-templates 의 `GOOGLE_DRIVE_SYNC.md`, 등록 방법은 [docs/GOOGLE_SETUP.md](docs/GOOGLE_SETUP.md).
+- **로그인**(`Services/Google/GoogleAuth`): 기본 브라우저에서 승인하고 `http://127.0.0.1:임의 포트` 로 돌려받는다(PKCE, `state` 확인). 권한은 **`drive.file` 하나** — 넓히지 않는다(Google 심사 대상이 된다). 갱신 토큰은 **OS 보안 저장소에만**(`ITokenStore`: Windows 자격 증명 관리자 · macOS 키체인 · Linux `secret-tool`, 없으면 이번 실행 동안만 메모리), 액세스 토큰은 메모리에만. 설정 파일에는 계정 이름(`sync_account`)만. 로그아웃은 이 PC 의 토큰만 지운다 — Google 의 revoke 는 다른 PC 의 로그인까지 풀어서 부르지 않는다.
+- **빌드에 넣는 값**: `Directory.Build.targets` 가 모든 빌드에서 `dart_defines.local.json`(git 제외) → 환경 변수 `DART_DEFINES_LOCAL_JSON`(CI) → 비공개 저장소 `app-build-secrets` 순으로 찾아 `AppIdentity.GoogleClientId/Secret` 에 넣는다. 없으면 Release 는 멈추고 Debug 는 동기화가 꺼진 채 계속한다. 값 없이 Release 를 만들려면 `GOOGLE_CLIENT_OPTIONAL=1`. 값은 저장소·로그에 적지 않는다.
+- **저장**(`DriveApi`, `DrivePolicyRemote`): Drive 의 "Jack’s Bean" 폴더에 `policy.<os>.json` 하나. 이름이 아니라 `appProperties.jacksbean` 표식으로 찾는다. 처음 올리기가 겹쳐 파일이 둘이면 먼저 만든 것에 합치고 나머지는 휴지통으로 보낸다.
+- **동기화**(`DriveSyncService` → `PolicySync` → `IPolicyRemote`): 원격·이 PC·base(`sync/base.<os>.<파일 ID>.json`)를 `PolicyMerger` 로 **앱·규칙 단위 3-way 합치기** → 이 PC 파일 고치기(`PolicyStore.ReplaceAsync`, 실행 취소 기록을 비운다) → 달라졌으면 올리기 → base 갱신. **Drive 에는 조건부 쓰기가 없어서** 올리기 직전에 버전을 다시 확인하고, 올린 뒤 버전 기록에서 내가 덮어쓴 다른 PC 의 버전을 찾아 다시 합친다. base 를 파일 ID 마다 두므로 원격 파일이 없어졌거나 다른 계정이어도 이 PC 의 규칙을 지우지 않는다(합집합). 깨졌거나 schema 가 다른 원격은 읽지도 쓰지도 않는다. 로그인 거절은 `NeedsReauth`, 네트워크 실패는 `Offline`.
+- **GitHub 에서 옮기기**(`GitHubMigration`, v0.5.0 까지의 `sync_repo` 가 남은 PC): GitHub 의 최신 것을 받아 합치고 → Drive 와 맞추고 → GitHub 파일에 표시(`moved_to`, `schema` 1000)를 sha 잠금으로 남기고 → 이 PC 의 GitHub 설정과 토큰을 지운다. 옛 앱은 모르는 schema 라 읽지도 덮어쓰지도 않는다. 표시 안의 내용(옮긴 때의 모습)은 다음 PC 가 base 로 쓴다. 표시의 파일이 로그인한 계정에 없으면 거절한다. 저장소를 못 쓰게 된 사람은 [GitHub 없이 시작…]. `Services/GitHub` 는 이 일에만 쓴다.
+- OS 별 파일을 각자 동기화한다(같은 OS 끼리 공유). 합치기 규칙: 한쪽만 바뀌면 그쪽, 양쪽이 다르게 바뀌면 `updated` 가 더 최근인 쪽(같으면 이 PC), 한쪽에서 지운 것은 이쪽이 그 뒤로 안 고쳤으면 따라 지우고 고쳤으면 남긴다, base 가 없으면(처음) 합집합. 합친 뒤 어긋난 것은 편집 때와 같은 규칙으로 고친다(확장자는 한 규칙에만, 드라이브·폴더·파일 규칙은 하나씩, 없는 앱은 규칙에서 뺌). 앱도 `updated` 를 가진다.
+- 시험은 가짜 서버(`FakeGoogle`, `FakeGitHub`)로 한다. 앱이 다루는 데이터가 바뀌면 공개된 개인정보처리방침(`introduce-public-repos` 의 `content/apps/jacksbean*.json`)도 고친다.
 
 ## 화면 펫 (`pet_enabled`, 기본 켜짐)
-콩이 독 대신 화면을 돌아다닌다: 창의 위쪽 가장자리에 앉고(다리를 늘어뜨린다), 창을 옮기면 타고 가고, 닫거나 가리면 떨어진다. 독의 "콩에 놓아 열기"가 더블클릭보다 빠르지 않아 잘 안 쓰게 되어 장난감 쪽으로 바꿨다 — 파일 열기는 그대로 남겼다.
-- **구조**: `Domain/Pet`(순수 — `PetTerrain` 설 수 있는 선, `PetBrain` 움직임, `PetMoods` 기분) → `Services/Pet`(`IDesktopWindows` 창 자리, `SystemVitals` CPU·배터리) → `App/Pet`(`PetWindow` 96 DIP 창을 옮긴다, `PetSprite` 벡터 그림, `Companion` 펫들과 독을 번갈아 보이게).
+펫(콩·고양이·강아지 중 하나)이 독 대신 화면을 돌아다닌다: 창의 위쪽 가장자리에 앉고(다리를 늘어뜨린다), 창을 옮기면 타고 가고, 닫거나 가리면 떨어진다. 독의 "콩에 놓아 열기"가 더블클릭보다 빠르지 않아 잘 안 쓰게 되어 장난감 쪽으로 바꿨다 — 파일 열기는 그대로 남겼다.
+- **구조**: `Domain/Pet`(순수 — `PetTerrain` 설 수 있는 선, `PetBrain` 움직임, `PetMoods` 기분) → `Services/Pet`(`IDesktopWindows` 창 자리, `SystemVitals` CPU·배터리) → `App/Pet`(`PetWindow` 96 DIP 창을 옮긴다, `PetSprite` 벡터 그림, `Companion` 펫·독 중 하나만 보이게).
   화면 전체를 덮는 투명 창은 쓰지 않는다(아래 앱의 클릭을 막는다). 색은 그림 고유의 색이라 테마 리소스를 따르지 않는다(이 앱 한정 예외).
-- **친구들**(`PetKind`): 콩은 늘 있고 고양이·강아지는 설정에서 각각 더한다(`pet_cat`·`pet_dog`, 기본 꺼짐, `pet_enabled` 가 꺼지면 나오지 않는다). 셋이 함께 다닐 수 있고 펫마다 `PetWindow` 하나, 창 목록·CPU·배터리는 `PetSenses` 하나를 나눠 쓴다. 평소의 성격만 다르다(`PetNature`: 고양이는 뛰고 자고, 강아지는 빨리 많이 걷는다).
-  그림은 고양이·강아지만 네 다리이고 자세·표정·기분 표시는 콩과 함께 쓴다. 모양을 바꾸면 `--snapshot` 의 `pet-poses-{bean,cat,dog}.png` 로 모든 자세를 본다. 새 친구는 모양 시안을 먼저 사용자에게 보인다.
+- **모습**(`pet_kind`: `bean`·`cat`·`dog`, 기본 콩): **한 번에 하나만** 나오고 설정이나 펫 메뉴의 [펫 바꾸기]로 바꾼다(사용자가 정한 것 — v0.5.0 은 여럿이 함께 다니게 했다가 다음 판에서 바꿨다). 창은 그대로 두고 그 자리에서 그림과 평소 성격만 바뀐다(`PetWindow.Become`, `PetNature`: 고양이는 뛰고 자고, 강아지는 빨리 많이 걷는다). 한자리의 독과 트레이 그림은 늘 콩이다.
+  그림은 고양이·강아지만 네 다리이고 자세·표정·기분 표시는 콩과 함께 쓴다. 모양을 바꾸면 `--snapshot` 의 `pet-poses-{bean,cat,dog}.png` 로 모든 자세를 본다. 새 모습은 시안을 먼저 사용자에게 보인다.
 - **기분**: 배터리 20% 이하(충전 중 아님) → 시들고 주로 잔다 · CPU 70% 이상 → 붉어져 땀 흘리며 뛴다 · 충전 중 → 번개, 자주 뛰어오른다. 꺼지는 값은 다르다(25%·50%).
 - **조작**: 누르기 = 쓰다듬기, 끌기 = 집어 들기(놓으면 던져진다), 두 번 누르기 = 홈 창, 오른쪽 누르기 = 메뉴([한자리에 두기] = 독으로). **펫일 때는 최근 작업 목록이 없다**(누르기를 쓰다듬기가 쓴다).
-- **파일을 놓으면** 펫이 숨고 그 자리에 독이 나와(`DockWindow.ServeGuest`) 결과·앱 고르기를 맡은 뒤 펫에게 돌려준다(`GuestEnded`). 받은 펫만 숨고 나머지는 계속 논다. 독이 일하는 중에 다른 펫에 놓으면 독이 그쪽으로 옮겨 간다. 이때의 자리는 `dock_position` 에 저장하지 않는다. 목록이 화면 아래로 넘치면 독이 위로 올라간다(`_idleTop` 으로 돌아온다).
+- **파일을 놓으면** 펫이 숨고 그 자리에 독이 나와(`DockWindow.ServeGuest`) 결과·앱 고르기를 맡은 뒤 펫에게 돌려준다(`GuestEnded`). 이때의 자리는 `dock_position` 에 저장하지 않는다. 목록이 화면 아래로 넘치면 독이 위로 올라간다(`_idleTop` 으로 돌아온다).
 - 콩에 딸린 창(알림·정보)은 `App.Companion.Anchor` 옆에 연다 — `desktop.MainWindow` 는 비어 있다. 메뉴·정보 창이 붙어 있는 동안 펫은 멈춘다.
 - 창 자리는 0.25초, CPU·배터리는 2초마다 UI 스레드 밖에서 읽는다. 앉거나 자면 초당 8번만 그린다. macOS 는 `CGWindowListCopyWindowInfo`(제목을 읽지 않아 화면 기록 권한이 필요 없다), Windows 는 `EnumWindows`+DWM, Linux 는 창을 못 읽어 바닥에서만 논다.
 
@@ -130,7 +132,7 @@ Windows 설치 프로그램(`installer/windows/app.iss`)은 트레이에 숨어 
 - **글꼴(fonts.md)**: Gowun Dodum 400 번들 + 설정에서 시스템 글꼴 선택. 파일 이름·경로는 `user` 클래스(시스템 글꼴), 고정폭은 `mono`.
 - **앱 아이콘(icons.md 방식 2)**: 새싹 콩(펫 캐릭터) + 발자국 도장, 갈색 `#A85B24`. `tool/icon/make_jacksbean_icon.py`(Pillow 필요)가 그려 `assets/icon/`·`app_icon.ico/png`·`installer/{macos,linux}` 를 모두 만든다 — 결과 이미지는 손으로 고치지 않는다. 방식 1(소품 + 고양이 배지)은 원본이 유료 이미지이고 작은 크기에서 콩이 안 보여서 바꿨다. 독·트레이의 `dock_icon.png` 는 별개다.
 - **아이콘(icons.md)**: Phosphor Duotone 하나(`Icons/DuoIcon`). 쓸 아이콘은 `scripts/gen-phosphor-icons.py`의 `ICONS`에 더하고 다시 돌린다(`PhosphorIcons.g.cs`는 직접 고치지 않는다). 단, `+` `x` `✓` 같은 단순 기호는 18px 에서 채움 사각형이 윤곽을 흐리므로 `OUTLINE_ONLY` 에 넣어 **윤곽 층만** 쓴다(규약 "Duotone 하나로 통일"의 이 앱 한정 예외 — 같은 duotone 파일의 윤곽 층이라 선 모양은 같다).
-- **설정**: 저장 키 `theme_mode accent_palette text_scale app_locale ui_font_family window_placement dock_position global_hotkey sync_repo sync_login sync_last_at startup_tips startup_tips_next dock_dropped_once recent_history pet_enabled pet_cat pet_dog`. `SettingsController.Update(...)`로 바꾸면 바로 적용·(모아서)저장되고 열린 모든 창이 따라온다.
+- **설정**: 저장 키 `theme_mode accent_palette text_scale app_locale ui_font_family window_placement dock_position global_hotkey sync_repo sync_login sync_last_at startup_tips startup_tips_next dock_dropped_once recent_history pet_enabled pet_kind`. `SettingsController.Update(...)`로 바꾸면 바로 적용·(모아서)저장되고 열린 모든 창이 따라온다.
 - **창 위치**: 홈 창은 `PlacementMath`로 기억·복원(window-placement.md), 새 독립 창은 `WindowPlacementHelper.OpenNear`.
 - **창 제목**: 홈 창(앱 창)은 `Jack’s Bean`, 그 밖의 보조 창·대화상자는 항상 `창 이름 — Jack’s Bean`(`WindowTitle.Of`). 새 창을 만들면 이것으로 제목을 정한다.
 - **단축키**: 설정 ⌘,/Ctrl+, · 정보 F1 · 새로 고침 F5/⌘R · 창 닫기 ⌘W · 대화상자 Esc. macOS 메뉴 막대에 정보·설정·종료.
@@ -144,7 +146,7 @@ dotnet run --project src/JackBean.App            # --home --settings --about 로
 ./scripts/publish-aot.sh                          # NativeAOT 게시 → publish/aot/JacksBean (의존성을 더할 때마다 확인)
 dotnet src/JackBean.App/bin/Debug/net10.0/JacksBean.dll --snapshot <폴더>   # 모드·색·크기·언어를 바꿔 가며 창을 PNG 로 저장(설정·정책은 매번 새 임시 폴더 — 실제 설정을 건드리지 않는다)
 ```
-테스트 650개(Domain 252 · Services 385 · Data 13). 앱이 실행 중이면 실행 파일이 잠기므로 `dotnet test tests/<프로젝트>`로 개별 실행.
+테스트 650개(Domain 253 · Services 384 · Data 13). 앱이 실행 중이면 실행 파일이 잠기므로 `dotnet test tests/<프로젝트>`로 개별 실행.
 
 ## VS Code 프로필 도구 (`vscode-profile`, Windows 전용·선택)
 Code Profiler(Flutter)를 옮긴 내장 도구. 프로젝트 폴더를 분석해 VS Code 프로필·확장·`.vscode/settings.json` 을 추천하고, 확인을 받아 적용한 뒤 `code --profile` 로 연다.
@@ -160,7 +162,7 @@ Code Profiler(Flutter)를 옮긴 내장 도구. 프로젝트 폴더를 분석해
 - 설정·정보·홈 창은 `--snapshot` PNG 로 라이트/다크/고대비/색 구성/영어/글자 크기를 확인했고(열린 창에 즉시 반영), NativeAOT 게시본이 뜨고 정책 파일을 만드는 것까지 확인했다.
 - **못 본 것**: 실제 파일 드롭·물어보기 목록, 최근 작업 목록의 macOS·Linux 클릭 판정, 독 끌기·위치 기억, 여러 모니터, Windows/Linux, 업데이트 흐름(서버에 이 앱이 아직 없다), 설정 창 좁은 배치(<700).
 - **화면 펫**: macOS 에서 창 가장자리에 앉고 걷고 떨어지는 것(창 좌표로 측정), 놓은 뒤 독 ↔ 펫 전환(`--snapshot` 의 `pet.txt`), NativeAOT 실행을 확인했다. **못 본 것**: 마우스로 집어 던지기·쓰다듬기, Finder 에서 실제로 끌어다 놓기, 여러 모니터, 전체 화면 앱 위, Windows·Linux 전부.
-- **고양이·강아지**: macOS 에서 셋이 함께 다니기, 독이 콩 → 고양이 자리로 옮겨 가기, 하나만 끄기를 창 좌표(`pet.txt`)로 확인했다. **못 본 것**: 움직이는 모습(정지 그림만), 마우스 조작, 실제 파일 드롭, NativeAOT, Windows·Linux.
+- **고양이·강아지**: macOS 에서 창 하나가 그 자리에서 콩 → 고양이 → 강아지로 바뀌는 것을 창 좌표(`pet.txt`)로 확인했다. **못 본 것**: 움직이는 모습(정지 그림만), 마우스 조작, 실제 파일 드롭, NativeAOT, Windows·Linux.
 - **VS Code 프로필 도구에서 못 본 것**: 실제 VS Code 로 처음부터 끝까지(프로필 생성 → 확장 설치 → 열기), 새 프로필 창이 먼저 열린 뒤 설치한 확장이 **재시작 없이 활성화되는지**, 60초 폴링이 느린 PC 에서 충분한지, 독에 폴더를 놓는 경로(규칙 연결), 빠른 경로가 프로필이 사라진 경우 설정 창으로 이어지는 것(시험은 서비스 단위로만 했다).
 
 ## 아직 없는 것
