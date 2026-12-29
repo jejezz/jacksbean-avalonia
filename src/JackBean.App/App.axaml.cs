@@ -18,6 +18,7 @@ using JackBean.Domain.Tips;
 using JackBean.Services;
 using JackBean.Services.DragWatch;
 using JackBean.Services.GitHub;
+using JackBean.Services.Google;
 using JackBean.Services.Recent;
 using JackBean.Services.Startup;
 using JackBean.Services.Sync;
@@ -65,8 +66,11 @@ public partial class App : Application
     /// <summary>로그인할 때 자동 시작(시작 프로그램). 등록 여부는 OS 에 있는 등록이 원본이다.</summary>
     internal static IStartupRegistration Startup { get; private set; } = null!;
 
-    /// <summary>GitHub 로그인·저장소 연결·정책 동기화(REST, git 불필요). 토큰은 OS 보안 저장소에만 있다.</summary>
-    internal static GitHubSyncService Github { get; private set; } = null!;
+    /// <summary>Google 로그인과 정책 동기화. 토큰은 OS 보안 저장소에만 있다.</summary>
+    internal static DriveSyncService Drive { get; private set; } = null!;
+
+    /// <summary>v0.5.0 까지의 GitHub 동기화를 Google Drive 로 옮긴다.</summary>
+    internal static GitHubMigration Migration { get; private set; } = null!;
 
     /// <summary>동기화가 돌고 있다(버튼을 막는다).</summary>
     internal static bool SyncRunning { get; private set; }
@@ -107,8 +111,10 @@ public partial class App : Application
 
         PolicyStore = new PolicyStore(os, Path.GetDirectoryName(settingsFile));
         // --snapshot(확인용)은 진짜 로그인 토큰을 읽거나 건드리지 않는다.
-        ITokenStore tokens = snapshot ? new MemoryTokenStore() : TokenStores.Create();
-        Github = new GitHubSyncService(Settings, tokens, PolicyStore, Path.Combine(PolicyStore.Directory, "sync"));
+        ITokenStore Tokens(string name) => snapshot ? new MemoryTokenStore() : TokenStores.Create(name);
+        var syncDirectory = Path.Combine(PolicyStore.Directory, "sync");
+        Drive = new DriveSyncService(Settings, Tokens(TokenStores.Google), PolicyStore, syncDirectory, new GoogleClient(AppIdentity.GoogleClientId, AppIdentity.GoogleClientSecret), AppVersion.Version);
+        Migration = new GitHubMigration(Settings, Tokens(TokenStores.GitHub), PolicyStore, syncDirectory, AppVersion.Version, Drive);
         Startup = StartupRegistrations.Create(AppIdentity.FileName, AppIdentity.Id, AppIdentity.DisplayName, LaunchCommand.Current().WithAutostart());
         Recent = new RecentStore(PolicyStore.Directory);
         Settings.Changed += st => { if (!st.RecentHistory) _ = Recent.ClearAsync(); };   // 끄면 기록을 지운다
@@ -207,27 +213,30 @@ public partial class App : Application
         if (previous is null || previous.Locale != s.Locale) Strings.Apply(s.Locale);
     }
 
-    /// <summary>
-    /// 지금 정책을 동기화한다(설정 창·홈 창의 버튼). 이미 돌고 있거나 저장소 주소가 없으면 아무것도 하지 않는다.
-    /// 끝나면 결과를 알림으로 알리고, 받은 변경이 있으면 열린 창들이 정책을 다시 읽게 한다.
-    /// </summary>
-    internal static async Task SyncNowAsync()
+    /// <summary>지금 정책을 동기화한다(설정 창·홈 창의 버튼). 이미 돌고 있거나 로그인하지 않았으면 아무것도 하지 않는다.</summary>
+    internal static Task SyncNowAsync() => Drive.CanSync ? RunSyncAsync(() => Drive.SyncAsync(), moving: false) : Task.CompletedTask;
+
+    /// <summary>GitHub 에서 Google Drive 로 옮긴다. 두 곳 모두 로그인되어 있어야 한다.</summary>
+    internal static Task MoveToDriveAsync() => RunSyncAsync(() => Migration.MoveAsync(), moving: true);
+
+    /// <summary>끝나면 결과를 알림으로 알리고, 받은 변경이 있으면 열린 창들이 정책을 다시 읽게 한다.</summary>
+    private static async Task RunSyncAsync(Func<Task<SyncResult>> sync, bool moving)
     {
-        if (SyncRunning || !Github.CanSync) return;
+        if (SyncRunning) return;
         SyncRunning = true;
         SyncChanged?.Invoke();
         var s = Strings.Current;
         try
         {
-            var result = await Task.Run(() => Github.SyncAsync());
+            var result = await Task.Run(sync);
             if (!result.Ok)
             {
-                LastSyncSummary = result.AuthFailed ? s.SyncReauth : s.SyncFailed(result.Error ?? "");
+                LastSyncSummary = result.AuthFailed ? s.SyncReauth : moving ? s.SyncMoveFailed(result.Error ?? "") : s.SyncFailed(result.Error ?? "");
                 Notifications.Snackbar.Error(LastSyncSummary);
                 return;
             }
             var conflicts = result.MergeNotes.Count(n => n.Kind == MergeNoteKind.ConflictResolved);
-            var headline = s.SyncDone(result.ChangedLocal, result.ChangedRemote);
+            var headline = moving ? s.SyncMoved : s.SyncDone(result.ChangedLocal, result.ChangedRemote);
             LastSyncSummary = string.Join('\n', new[] { headline }.Concat(result.MergeNotes.Select(s.SyncNote)));
             Settings.Update(x => x with { SyncLastAt = DateTimeOffset.Now });
             if (result.ChangedLocal) NotifyPolicyChanged();

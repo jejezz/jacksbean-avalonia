@@ -236,9 +236,9 @@ public sealed class HomeWindow : Window
     {
         var s = Strings.Current;
         var settings = App.Settings.Value;
-        var connected = !string.IsNullOrEmpty(settings.SyncRepo);
+        var connected = App.Drive.CanSync;
         var syncSub = connected
-            ? settings.SyncRepo + (settings.SyncLastAt is { } at ? "  ·  " + at.LocalDateTime.ToString("g") : "  ·  " + s.HomeSyncNotYet)
+            ? settings.SyncAccount + (settings.SyncLastAt is { } at ? "  ·  " + at.LocalDateTime.ToString("g") : "  ·  " + s.HomeSyncNotYet)
             : null;
         var os = policy.Os?.JsonName() ?? PolicyOsExtensions.Current?.JsonName() ?? "";
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*,*,*"), ColumnSpacing = 8 };
@@ -477,7 +477,7 @@ public sealed class HomeWindow : Window
         undo.Click += (_, _) => PolicyNotices.Undo();
         var fileButtons = new WrapPanel { Orientation = Orientation.Horizontal, Children = { reload, openFile, undo } };
         foreach (var b in fileButtons.Children) ((Control)b).Margin = new Thickness(0, 0, 8, 8);
-        if (App.Github.CanSync)
+        if (App.Drive.CanSync)
         {
             var sync = new Button { Content = App.SyncRunning ? s.SyncRunning : s.HomeSyncNow, IsEnabled = !App.SyncRunning, Margin = new Thickness(0, 0, 8, 8) };
             sync.Click += async (_, _) => await App.SyncNowAsync();
@@ -507,7 +507,8 @@ public sealed class HomeWindow : Window
         if (modified is { } m) info.Children.Add(MutedSmall(s.HomePolicyModified(m.LocalDateTime.ToString("g"))));
         var st = App.Settings.Value;
         string state;
-        if (string.IsNullOrEmpty(st.SyncRepo)) state = s.HomeSyncStateOff;
+        if (App.Drive.NeedsMove) state = s.HomeSyncStateMove;
+        else if (!App.Drive.LoggedIn) state = s.HomeSyncStateOff;
         else
         {
             info.Children.Add(MutedSmall(s.HomeSyncLast(st.SyncLastAt is { } at ? at.LocalDateTime.ToString("g") : s.HomeSyncNotYet)));

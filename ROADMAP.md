@@ -64,13 +64,19 @@
 - **정책 파일 schema 2**: `when` 은 `{kind: drive|folder|file|extension, extensions?}`, `open` 은 앱 ID 배열(0~10개). schema 1(Flutter 시절 파일)은 읽지 않는다 — 홈 창의 [기본 정책 다시 만들기]가 이전 파일을 `.broken-날짜` 로 보관하고 새로 만든다.
 - 독의 "항상 이렇게 열기": 드라이브·폴더는 있는 규칙의 앱을 바꾸고, 확장자는 다른 규칙에서 빼서 그 확장자만의 규칙(`auto-ext-…`)으로 옮긴다.
 
-### 4. 정책 GitHub 동기화
+### 4. 정책 동기화
+**2026-12-29: 저장하는 곳을 GitHub 에서 Google Drive 로 바꿨다**(Notes2Hub·Daylight Tube 와 같은 방식). 구조는 CLAUDE.md "정책 동기화 (Google Drive)".
+- [x] 4d. `GoogleAuth`·`DriveApi`·`DrivePolicyRemote`·`DriveSyncService`·`GitHubMigration`, 설정·홈 화면, 모든 빌드에 값 넣기(`Directory.Build.targets`). 가짜 서버로 시험.
+- [ ] **Google Cloud 등록 필요**: [docs/GOOGLE_SETUP.md](docs/GOOGLE_SETUP.md). 그때까지 Release 빌드는 멈춘다.
+- [ ] 실제 Google 계정으로 로그인·동기화·옮기기, macOS 키체인·Linux secret-tool, CI 빌드.
+
+아래는 GitHub 로 만들 때의 기록이다.
 결정(2026-11-10): Notes2Hub 와 같은 방식 — **GitHub 로그인(Device Flow) + 저장소 만들기/선택 + 토큰은 OS 보안 저장소**, 동기화는 **GitHub REST(git 불필요)** · **앱·규칙 단위로 마지막에 고친 쪽**이 이긴다 · **OS 별 파일을 각자** · **버튼으로 직접**. (처음에는 컴퓨터의 git 명령으로 만들었다가 Notes2Hub 를 보고 바꿨다 — git 설치가 필요 없고 로그인 화면이 있어 사용 경험이 같아진다.)
 - [x] 4a. `PolicyMerger`(Domain): base 와 비교하는 3-way 합치기 + 합친 뒤 어긋난 것 고치기. 앱에도 `updated`. 시험 12개.
 - [x] 4b. `GitHubApi`·`DeviceFlow`·`ITokenStore`·`PolicySync`·`GitHubSyncService`(Services). 가짜 GitHub 서버로 시험(PC 두 대, 충돌, 삭제, sha 잠금 재시도, 401, 오프라인, 깨진 원격 파일).
 - [x] 4c. 설정 창 "동기화" 구역(로그인·저장소 선택·[지금 동기화]), 로그인 창(코드·브라우저·토큰 입력), 저장소 창(새로 만들기·선택·공개 경고), 홈 창 [지금 동기화].
-- [ ] **Client ID 등록 필요**: GitHub OAuth App 을 하나 만들고(Enable Device Flow, Token expiration opt-out) Client ID 를 `Directory.Build.local.props` 와 배포 변수에 넣는다. 그때까지 브라우저 로그인은 꺼져 있고 토큰 입력만 된다.
-- [ ] 실제 GitHub 로 끝까지 해 보기(특히 **빈 저장소에 처음 올리기** — 우리가 만드는 저장소는 `auto_init` 이라 괜찮지만 사용자가 고른 빈 저장소는 확인 못 했다), Device Flow 실제 로그인, macOS 키체인·Linux secret-tool.
+- Client ID(GitHub OAuth App)는 등록하지 않았다. 옮길 때의 GitHub 로그인은 남아 있는 토큰이나 토큰 입력으로 한다.
+- 저장소 만들기·고르기 화면은 2026-12-29 에 없앴다.
 - [ ] 남은 기능(Notes2Hub 에 있는 것): 시작할 때·창 복귀 때 자동 받기, 실패 시 자동 재시도(30초→1분→2분→5분), 동기화 상태 칩, 저장할 때마다 자동 올리기, 충돌 목록을 더 보기 좋게, 다른 OS 사이의 규칙 공유.
 
 ### 5. 트레이·전역 단축키

@@ -244,11 +244,19 @@ public interface IAppStrings
     string SyncSignIn { get; }
     string SyncSignOut { get; }
     string SyncReauth { get; }
-    string SyncRepoLabel { get; }
-    string SyncRepoNone { get; }
-    string SyncRepoCurrent(string repo);
-    string SyncChooseRepo { get; }
     string SyncNoSecureStore { get; }
+    string SyncNotConfigured { get; }
+    string SyncLoginWait { get; }
+    string SyncOpenAgain { get; }
+    string SyncLoginDone { get; }
+    string SyncMoveTitle { get; }
+    string SyncMoveNote(string repo);
+    string SyncMove { get; }
+    string SyncMoving { get; }
+    string SyncMoved { get; }
+    string SyncMoveFailed(string error);
+    string SyncSkip { get; }
+    string SyncSkipConfirm(string repo);
     string GitHubLoginTitle { get; }
     string GitHubLoginWait { get; }
     string GitHubLoginWaiting { get; }
@@ -259,18 +267,6 @@ public interface IAppStrings
     string GitHubSignInButton { get; }
     string GitHubNoClientId { get; }
     string GitHubLoginFailed(string error);
-    string RepoDialogTitle { get; }
-    string RepoLoading { get; }
-    string RepoNone { get; }
-    string RepoAppRepo { get; }
-    string RepoPublicWarning { get; }
-    string RepoPublicConfirm(string repo);
-    string RepoCreateTitle { get; }
-    string RepoExistingTitle { get; }
-    string RepoCreateButton { get; }
-    string RepoConnect { get; }
-    string RepoConnected(string repo);
-    string RepoFailed(string error);
     string SyncNow { get; }
     string SyncRunning { get; }
     string SyncNever { get; }
@@ -369,6 +365,7 @@ public interface IAppStrings
     string HomePolicyModified(string when);
     string HomeSyncLast(string when);
     string HomeSyncStateOff { get; }
+    string HomeSyncStateMove { get; }
     string HomeSyncStateNever { get; }
     string HomeSyncStateUpToDate { get; }
     string HomeSyncStateLocalChanged { get; }

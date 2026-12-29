@@ -85,11 +85,15 @@ public sealed record AppSettings
     [JsonPropertyName("vscode_path")]
     public string? VsCodePath { get; init; }
 
-    /// <summary>정책을 동기화할 GitHub 저장소(`소유자/이름`). null 이면 동기화를 쓰지 않는다. 토큰은 설정 파일이 아니라 OS 보안 저장소에만 둔다.</summary>
+    /// <summary>정책을 동기화하는 Google 계정(표시용). null 이면 로그인하지 않았다. 토큰은 설정 파일이 아니라 OS 보안 저장소에만 둔다.</summary>
+    [JsonPropertyName("sync_account")]
+    public string? SyncAccount { get; init; }
+
+    /// <summary>v0.5.0 까지 정책을 동기화하던 GitHub 저장소(`소유자/이름`). 값이 있으면 아직 Google Drive 로 옮기지 않은 것이고, 옮기면 null 이 된다.</summary>
     [JsonPropertyName("sync_repo")]
     public string? SyncRepo { get; init; }
 
-    /// <summary>GitHub 에 로그인한 사용자 이름(표시용). 토큰이 아니다.</summary>
+    /// <summary>v0.5.0 까지 쓰던 GitHub 사용자 이름. Google Drive 로 옮기면 null 이 된다.</summary>
     [JsonPropertyName("sync_login")]
     public string? SyncLogin { get; init; }
 

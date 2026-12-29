@@ -32,17 +32,19 @@ Flutter 판(`jacksbean-flutter`, 개발 종료)에서 C#/Avalonia(.NET 10)로 �
 파일이 멀쩡할 때는 정책 카드의 **[기본 정책으로 되돌리기]**(`PolicyStore.RestoreDefaultsAsync`)가 늘 있다: 확인 대화상자 뒤 규칙·앱만 기본 정책으로 바꾸고(모르는 최상위 키는 보존) 이전 내용을 `.backup-날짜시각` 으로 남기며 [실행 취소]로 되돌릴 수 있다 — 새 기본 규칙을 받고 싶을 때.
 
 ## 홈 창 구성
-위에서부터: **요약 띠**(규칙 수 · 앱 수[내장 개수] · 동기화 상태·저장소·마지막 시각 · 정책 파일 이름과 OS) → 경고(있으면) → **규칙 카드** → **앱 카드** → 정책 파일 카드(경로·[다시 읽기][정책 파일 열기][마지막 변경 되돌리기][기본 정책으로 되돌리기][지금 동기화]).
+위에서부터: **요약 띠**(규칙 수 · 앱 수[내장 개수] · 동기화 상태·계정·마지막 시각 · 정책 파일 이름과 OS) → 경고(있으면) → **규칙 카드** → **앱 카드** → 정책 파일 카드(경로·[다시 읽기][정책 파일 열기][마지막 변경 되돌리기][기본 정책으로 되돌리기][지금 동기화]).
 규칙 카드는 한 줄이 `아이콘 · 대상 이름(+종류) → 확장자 칩(앞 6개 + `+N`) → 연결한 앱 칩`이고, 줄을 누르면 규칙 편집 창이 그 종류의 구역으로 열린다. 줄의 모양은 `Domain/Policy/RulePresentation`(제목: 규칙 id 가 묶음 id 와 같거나 `images` 처럼 복수형이면 묶음 이름, 아이콘: 묶음별).
 앱 카드는 타일(아이콘 · 이름 · 명령 한 줄 · [내장] 배지 · 쓰는 규칙 수 · **[열기]**)이다. **[열기]** 는 앱을 한 번 띄워 보는 시험이다: 외부 앱은 대상 없이 실행하고(`AppLauncher.ArgsForTryOut` — `{path}`·`{paths}` 와 그 바로 앞 옵션을 빼고, `explorer.exe`·`open`·`xdg-open` 에는 사용자 폴더를 준다), 내장 도구는 파일 선택 창을 거쳐 그 파일로 연다(`{paths}` 를 받는 앱은 여러 개). 실패하면 스낵바.
 
-## 정책 동기화 (GitHub)
-설정 창 "동기화" 구역: **GitHub 로그인 → 저장소 고르기(새로 만들기/기존 선택) → [지금 동기화]**(홈 창 정책 카드에도 같은 버튼). **버튼으로 직접**만 한다(자동 동기화 없음). 같은 방식을 Notes2Hub(`../../FLUTTER/notes2hub-flutter`)가 먼저 쓴다 — 참고: `lib/github/device_flow.dart`, `github_api.dart`, `sync/sync_service.dart`.
-- **로그인**(`Services/GitHub`): 브라우저 로그인(Device Flow, `DeviceFlow`) — 코드를 보여 주고 브라우저를 열면 사용자가 승인하고 앱이 토큰을 기다린다. **Client ID 가 있어야 한다**(`AppIdentity.GitHubClientId` ← `Directory.Build.props` 의 `AppGitHubClientId`; 로컬은 git 제외 파일 `Directory.Build.local.props`(견본 `.example`), 배포는 `-p:AppGitHubClientId=`). Client ID 가 없는 빌드는 **토큰(PAT, repo 권한) 입력 로그인만** 보인다. 토큰은 **OS 보안 저장소에만**(`ITokenStore`: Windows 자격 증명 관리자 · macOS 키체인(`security`) · Linux `secret-tool`, 없으면 이번 실행 동안만 메모리) — 설정 파일(`sync_login` = 이름만, `sync_repo` = `소유자/이름`)·로그·정책 파일에는 남기지 않는다.
-- **저장소**: 새로 만들기(비공개, `auto_init` — 빈 저장소는 Contents API 로 올리기 어렵다) 또는 계정의 저장소 중 선택. 연결하면 GitHub 토픽 `jacksbean` 을 붙여서 다른 PC 에서 로그인하면 그 저장소가 맨 위에 제안된다. 공개 저장소는 경고 후 확인.
-- **동기화**(`GitHubSyncService` → `PolicySync` → `IPolicyRemote`): **git 이 필요 없다** — GitHub REST Contents API 로 저장소 루트의 `policy.<os>.json` 하나를 읽고 쓴다. 읽을 때 받은 sha 를 올릴 때 함께 보내서 그 사이 다른 PC 가 올렸으면 409/422(`GitHubConflictException`) → 다시 읽어 합친다(최대 3번). 흐름: 원격 파일 읽기 → 원격·이 PC·base(`sync/base.<os>.json`, 마지막 동기화 때의 모습)를 `PolicyMerger` 로 **앱·규칙 단위 3-way 합치기** → 이 PC 파일 고치기(`PolicyStore.ReplaceAsync`, 실행 취소 기록을 비운다) → 달라졌으면 올리기 → base 갱신. 어느 쪽 파일이 깨져 있으면 아무것도 쓰지 않는다. 401 은 "다시 로그인"(`NeedsReauth`), 네트워크 실패는 `Offline`.
-- OS 별 파일(`policy.<os>.json`)을 각자 동기화한다(같은 OS 끼리 공유). 합치기 규칙: 한쪽만 바뀌면 그쪽, 양쪽이 다르게 바뀌면 `updated` 가 더 최근인 쪽(같으면 이 PC), 한쪽에서 지운 것은 이쪽이 그 뒤로 안 고쳤으면 따라 지우고 고쳤으면 남긴다, base 가 없으면(처음) 합집합. 합친 뒤 어긋난 것은 편집 때와 같은 규칙으로 고친다(확장자는 한 규칙에만, 드라이브·폴더·파일 규칙은 하나씩, 없는 앱은 규칙에서 뺌). 앱도 `updated` 를 가진다.
-- 시험은 가짜 GitHub 서버(`FakeGitHub`, HttpMessageHandler)로 한다 — 사용자·저장소·토픽·Contents API(sha 잠금)·Device Flow.
+## 정책 동기화 (Google Drive)
+설정 창 "동기화" 구역: **Google 로그인 → [지금 동기화]**(홈 창 정책 카드에도 같은 버튼). **버튼으로 직접**만 한다(자동 동기화 없음). 공통 설계는 application-release-templates 의 `GOOGLE_DRIVE_SYNC.md`, 등록 방법은 [docs/GOOGLE_SETUP.md](docs/GOOGLE_SETUP.md).
+- **로그인**(`Services/Google/GoogleAuth`): 기본 브라우저에서 승인하고 `http://127.0.0.1:임의 포트` 로 돌려받는다(PKCE, `state` 확인). 권한은 **`drive.file` 하나** — 넓히지 않는다(Google 심사 대상이 된다). 갱신 토큰은 **OS 보안 저장소에만**(`ITokenStore`: Windows 자격 증명 관리자 · macOS 키체인 · Linux `secret-tool`, 없으면 이번 실행 동안만 메모리), 액세스 토큰은 메모리에만. 설정 파일에는 계정 이름(`sync_account`)만. 로그아웃은 이 PC 의 토큰만 지운다 — Google 의 revoke 는 다른 PC 의 로그인까지 풀어서 부르지 않는다.
+- **빌드에 넣는 값**: `Directory.Build.targets` 가 모든 빌드에서 `dart_defines.local.json`(git 제외) → 환경 변수 `DART_DEFINES_LOCAL_JSON`(CI) → 비공개 저장소 `app-build-secrets` 순으로 찾아 `AppIdentity.GoogleClientId/Secret` 에 넣는다. 없으면 Release 는 멈추고 Debug 는 동기화가 꺼진 채 계속한다. 값 없이 Release 를 만들려면 `GOOGLE_CLIENT_OPTIONAL=1`. 값은 저장소·로그에 적지 않는다.
+- **저장**(`DriveApi`, `DrivePolicyRemote`): Drive 의 "Jack’s Bean" 폴더에 `policy.<os>.json` 하나. 이름이 아니라 `appProperties.jacksbean` 표식으로 찾는다. 처음 올리기가 겹쳐 파일이 둘이면 먼저 만든 것에 합치고 나머지는 휴지통으로 보낸다.
+- **동기화**(`DriveSyncService` → `PolicySync` → `IPolicyRemote`): 원격·이 PC·base(`sync/base.<os>.<파일 ID>.json`)를 `PolicyMerger` 로 **앱·규칙 단위 3-way 합치기** → 이 PC 파일 고치기(`PolicyStore.ReplaceAsync`, 실행 취소 기록을 비운다) → 달라졌으면 올리기 → base 갱신. **Drive 에는 조건부 쓰기가 없어서** 올리기 직전에 버전을 다시 확인하고, 올린 뒤 버전 기록에서 내가 덮어쓴 다른 PC 의 버전을 찾아 다시 합친다. base 를 파일 ID 마다 두므로 원격 파일이 없어졌거나 다른 계정이어도 이 PC 의 규칙을 지우지 않는다(합집합). 깨졌거나 schema 가 다른 원격은 읽지도 쓰지도 않는다. 로그인 거절은 `NeedsReauth`, 네트워크 실패는 `Offline`.
+- **GitHub 에서 옮기기**(`GitHubMigration`, v0.5.0 까지의 `sync_repo` 가 남은 PC): GitHub 의 최신 것을 받아 합치고 → Drive 와 맞추고 → GitHub 파일에 표시(`moved_to`, `schema` 1000)를 sha 잠금으로 남기고 → 이 PC 의 GitHub 설정과 토큰을 지운다. 옛 앱은 모르는 schema 라 읽지도 덮어쓰지도 않는다. 표시 안의 내용(옮긴 때의 모습)은 다음 PC 가 base 로 쓴다. 표시의 파일이 로그인한 계정에 없으면 거절한다. 저장소를 못 쓰게 된 사람은 [GitHub 없이 시작…]. `Services/GitHub` 는 이 일에만 쓴다.
+- OS 별 파일을 각자 동기화한다(같은 OS 끼리 공유). 합치기 규칙: 한쪽만 바뀌면 그쪽, 양쪽이 다르게 바뀌면 `updated` 가 더 최근인 쪽(같으면 이 PC), 한쪽에서 지운 것은 이쪽이 그 뒤로 안 고쳤으면 따라 지우고 고쳤으면 남긴다, base 가 없으면(처음) 합집합. 합친 뒤 어긋난 것은 편집 때와 같은 규칙으로 고친다(확장자는 한 규칙에만, 드라이브·폴더·파일 규칙은 하나씩, 없는 앱은 규칙에서 뺌). 앱도 `updated` 를 가진다.
+- 시험은 가짜 서버(`FakeGoogle`, `FakeGitHub`)로 한다. 앱이 다루는 데이터가 바뀌면 공개된 개인정보처리방침(`introduce-public-repos` 의 `content/apps/jacksbean*.json`)도 고친다.
 
 ## 화면 펫 (`pet_enabled`, 기본 켜짐)
 펫(콩·고양이·강아지 중 하나)이 독 대신 화면을 돌아다닌다: 창의 위쪽 가장자리에 앉고(다리를 늘어뜨린다), 창을 옮기면 타고 가고, 닫거나 가리면 떨어진다. 독의 "콩에 놓아 열기"가 더블클릭보다 빠르지 않아 잘 안 쓰게 되어 장난감 쪽으로 바꿨다 — 파일 열기는 그대로 남겼다.

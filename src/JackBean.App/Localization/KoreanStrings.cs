@@ -235,7 +235,7 @@ public sealed class KoreanStrings : IAppStrings
         TipId.AlwaysOpen => "독에서 앱을 고를 때 [항상 이렇게 열기]를 켜면 다음부터는 바로 그 앱으로 열립니다.",
         TipId.OpenHome => "콩을 더블클릭하면 규칙과 앱을 보고 고칠 수 있는 홈 창이 열립니다.",
         TipId.HideDock => "알림 영역의 콩 아이콘을 누르면 독을 숨기거나 다시 보일 수 있습니다.",
-        _ => "설정의 [동기화]에서 GitHub 에 로그인하면 규칙을 다른 PC 와 맞출 수 있습니다.",
+        _ => "설정의 [동기화]에서 Google 에 로그인하면 규칙을 다른 PC 와 맞출 수 있습니다.",
     };
     public string TipDontShowAgain => "다시 보지 않기";
     public string DockMenuShowTip => "사용 팁 보기";
@@ -246,17 +246,25 @@ public sealed class KoreanStrings : IAppStrings
     public string StartupFailed(string error) => $"시작 프로그램 설정을 바꾸지 못했습니다: {error}";
     public string HomeSyncNow => "지금 동기화";
     public string SettingsSectionSync => "동기화";
-    public string SyncTitle => "정책 동기화 (GitHub)";
-    public string SyncDescription => "정책 파일을 GitHub 저장소에 올리고 받아서 여러 PC 에서 같은 규칙을 씁니다. git 을 설치하지 않아도 되고, 로그인 토큰은 이 PC 의 보안 저장소(자격 증명 관리자·키체인)에만 보관합니다.";
+    public string SyncTitle => "정책 동기화 (Google Drive)";
+    public string SyncDescription => "정책 파일을 내 Google Drive 에 올리고 받아서 여러 PC 에서 같은 규칙을 씁니다. 로그인 토큰은 이 PC 의 보안 저장소(자격 증명 관리자·키체인)에만 보관합니다.";
     public string SyncSignedInAs(string login) => $"{login} 으로 로그인되어 있습니다.";
-    public string SyncSignIn => "GitHub 로그인";
+    public string SyncSignIn => "Google 로그인";
     public string SyncSignOut => "로그아웃";
     public string SyncReauth => "로그인이 만료되었거나 거절되었습니다. 다시 로그인하세요.";
-    public string SyncRepoLabel => "저장소";
-    public string SyncRepoNone => "동기화할 저장소를 아직 고르지 않았습니다.";
-    public string SyncRepoCurrent(string repo) => repo;
-    public string SyncChooseRepo => "저장소 선택…";
     public string SyncNoSecureStore => "이 PC 에서는 보안 저장소를 쓸 수 없어 이번 실행 동안만 로그인 상태가 유지됩니다.";
+    public string SyncNotConfigured => "이 빌드에는 Google 로그인이 들어 있지 않아 동기화를 쓸 수 없습니다.";
+    public string SyncLoginWait => "브라우저에서 Google 계정을 고르고 허용해 주세요. 이 앱이 만든 파일만 볼 수 있고, Drive 의 다른 파일은 볼 수 없습니다.";
+    public string SyncOpenAgain => "브라우저 다시 열기";
+    public string SyncLoginDone => "로그인했습니다. 이 창을 닫고 앱으로 돌아가세요.";
+    public string SyncMoveTitle => "GitHub 에서 Google Drive 로 옮기기";
+    public string SyncMoveNote(string repo) => $"이 PC 는 GitHub 저장소 ‘{repo}’ 와 규칙을 맞추고 있었습니다. 이제 Google Drive 로 맞춥니다. 옮기면 GitHub 의 규칙을 받아 합친 뒤 Drive 에 올리고, 저장소에는 옮겼다는 표시를 남깁니다(저장소는 지우지 않습니다). 옛 버전 앱은 표시를 보고 동기화를 멈추므로, 다른 PC 도 이 버전으로 올린 뒤 같은 Google 계정으로 옮겨 주세요.";
+    public string SyncMove => "Google Drive 로 옮기기";
+    public string SyncMoving => "옮기는 중…";
+    public string SyncMoved => "Google Drive 로 옮겼습니다.";
+    public string SyncMoveFailed(string error) => $"옮기지 못했습니다: {error}";
+    public string SyncSkip => "GitHub 없이 시작…";
+    public string SyncSkipConfirm(string repo) => $"‘{repo}’ 의 규칙을 받지 않고 이 PC 에 있는 규칙만으로 Google Drive 동기화를 시작합니다. 다른 PC 가 GitHub 에만 올려 둔 변경은 오지 않습니다. 저장소를 지웠거나 로그인할 수 없을 때 쓰세요.";
     public string GitHubLoginTitle => "GitHub 로그인";
     public string GitHubLoginWait => "브라우저에서 아래 코드를 입력하고 승인하세요. (브라우저가 자동으로 열립니다)";
     public string GitHubLoginWaiting => "승인을 기다리는 중…";
@@ -267,23 +275,11 @@ public sealed class KoreanStrings : IAppStrings
     public string GitHubSignInButton => "로그인";
     public string GitHubNoClientId => "이 빌드에는 브라우저 로그인이 설정되어 있지 않아 토큰으로만 로그인할 수 있습니다.";
     public string GitHubLoginFailed(string error) => $"로그인하지 못했습니다: {error}";
-    public string RepoDialogTitle => "동기화할 저장소";
-    public string RepoLoading => "저장소 목록을 불러오는 중…";
-    public string RepoNone => "쓸 수 있는 저장소가 없습니다. 위에서 새로 만드세요.";
-    public string RepoAppRepo => "이 앱이 쓰던 저장소";
-    public string RepoPublicWarning => "공개 저장소 — 정책이 누구에게나 보입니다";
-    public string RepoPublicConfirm(string repo) => $"‘{repo}’ 는 공개 저장소라 정책(앱 경로 등)이 누구에게나 보입니다. 그래도 연결할까요?";
-    public string RepoCreateTitle => "새 저장소 만들기";
-    public string RepoExistingTitle => "또는 기존 저장소 선택";
-    public string RepoCreateButton => "만들기 (비공개)";
-    public string RepoConnect => "연결";
-    public string RepoConnected(string repo) => $"‘{repo}’ 저장소에 연결했습니다.";
-    public string RepoFailed(string error) => $"저장소를 다루지 못했습니다: {error}";
     public string SyncNow => "지금 동기화";
     public string SyncRunning => "동기화하는 중…";
     public string SyncNever => "아직 동기화한 적이 없습니다.";
     public string SyncLast(string when) => $"마지막 동기화: {when}";
-    public string SyncDone(bool received, bool pushed) => received && pushed ? "변경을 주고받았습니다." : received ? "GitHub 의 변경을 받았습니다." : pushed ? "이 PC 의 변경을 올렸습니다." : "이미 같습니다 — 바뀐 것이 없습니다.";
+    public string SyncDone(bool received, bool pushed) => received && pushed ? "변경을 주고받았습니다." : received ? "다른 PC 의 변경을 받았습니다." : pushed ? "이 PC 의 변경을 올렸습니다." : "이미 같습니다 — 바뀐 것이 없습니다.";
     public string SyncFailed(string error) => $"동기화하지 못했습니다: {error}";
     public string SyncConflicts(int count) => $"충돌 {count}개는 더 최근에 고친 쪽으로 합쳤습니다.";
     public string SyncNote(JackBean.Domain.Policy.MergeNote note)
@@ -291,9 +287,9 @@ public sealed class KoreanStrings : IAppStrings
         var what = (note.Item == JackBean.Domain.Policy.MergeItemKind.App ? "앱" : "규칙") + $" ‘{note.Id}’";
         return note.Kind switch
         {
-            JackBean.Domain.Policy.MergeNoteKind.ConflictResolved => $"{what}: 양쪽에서 고쳐서 더 최근인 {(note.Detail == "remote" ? "GitHub" : "이 PC")} 것을 썼습니다.",
-            JackBean.Domain.Policy.MergeNoteKind.RemovedWithTheOtherSide => $"{what}: {(note.Detail == "remote" ? "GitHub" : "다른 PC")} 에서 지워서 함께 지웠습니다.",
-            JackBean.Domain.Policy.MergeNoteKind.KeptEditedOverDelete => $"{what}: 지워졌지만 {(note.Detail == "remote" ? "GitHub" : "이 PC")} 에서 그 뒤에 고쳐서 남겼습니다.",
+            JackBean.Domain.Policy.MergeNoteKind.ConflictResolved => $"{what}: 양쪽에서 고쳐서 더 최근인 {(note.Detail == "remote" ? "다른 PC" : "이 PC")} 것을 썼습니다.",
+            JackBean.Domain.Policy.MergeNoteKind.RemovedWithTheOtherSide => $"{what}: {(note.Detail == "remote" ? "다른 PC" : "이 PC")} 에서 지워서 함께 지웠습니다.",
+            JackBean.Domain.Policy.MergeNoteKind.KeptEditedOverDelete => $"{what}: 지워졌지만 {(note.Detail == "remote" ? "다른 PC" : "이 PC")} 에서 그 뒤에 고쳐서 남겼습니다.",
             _ => $"{what}: 합친 뒤 맞지 않는 부분을 고쳤습니다({note.Detail}).",
         };
     }
@@ -391,7 +387,8 @@ public sealed class KoreanStrings : IAppStrings
     public string HomeRestoreDefaultsNote => "주의: [기본 정책으로 되돌리기]는 지금의 규칙과 앱을 모두 기본값으로 바꿉니다. 직접 만든 규칙·앱은 사라지고(이전 내용은 .backup 파일로 남고 [마지막 변경 되돌리기]로 복구할 수 있습니다), 동기화를 켜 두었다면 다음 [지금 동기화] 때 다른 PC 에도 이 변경이 퍼질 수 있습니다.";
     public string HomePolicyModified(string when) => $"파일 수정: {when}";
     public string HomeSyncLast(string when) => $"마지막 동기화: {when}";
-    public string HomeSyncStateOff => "동기화 안 함 — 설정에서 GitHub 를 연결하면 다른 PC 와 맞출 수 있어요";
+    public string HomeSyncStateOff => "동기화 안 함 — 설정에서 Google 에 로그인하면 다른 PC 와 맞출 수 있어요";
+    public string HomeSyncStateMove => "동기화가 Google Drive 로 바뀌었어요 — 설정의 [동기화]에서 옮겨 주세요";
     public string HomeSyncStateNever => "연결했지만 아직 동기화하지 않았어요";
     public string HomeSyncStateUpToDate => "최신 — 마지막 동기화 뒤로 이 PC 에서 바뀐 것이 없어요";
     public string HomeSyncStateLocalChanged => "이 PC 에서 바뀌었어요 — [지금 동기화]로 올리세요";
