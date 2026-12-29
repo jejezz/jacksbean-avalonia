@@ -1,0 +1,49 @@
+<Project>
+  <!--
+    Google 로그인 값(동기화)을 모든 빌드에 넣는다: dotnet build·run·publish, Visual Studio, Rider, CI. 빌드 옵션은 필요 없다.
+    방법과 이유는 application-release-templates 의 GOOGLE_DRIVE_SYNC.md 5절. 그 문서의 Flutter 에셋 변환기와 같은 일을 한다.
+
+    값을 찾는 순서: 저장소의 dart_defines.local.json(git 제외) → 환경 변수 DART_DEFINES_LOCAL_JSON(파일 내용, CI)
+    → 비공개 저장소 app-build-secrets(origin 과 같은 주인·같은 인증, 받은 것은 파일로 남긴다).
+    값이 없으면 Release 빌드는 멈추고 Debug 는 알리기만 하고 계속한다. 값 없이 Release 를 만들려면 환경 변수 GOOGLE_CLIENT_OPTIONAL=1.
+    값은 AppIdentity 가 읽는 JackBean.Domain 에만 넣는다.
+  -->
+  <Target Name="AddGoogleClient" BeforeTargets="GetAssemblyAttributes" Condition="'$(MSBuildProjectName)' == 'JackBean.Domain' and '$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <_GcFile>$(MSBuildThisFileDirectory)dart_defines.local.json</_GcFile>
+      <_GcStore>$([System.IO.Path]::GetTempPath())jacksbean-$([System.Guid]::NewGuid().ToString('N'))</_GcStore>
+    </PropertyGroup>
+
+    <Exec Condition="!Exists('$(_GcFile)') and '$(DART_DEFINES_LOCAL_JSON)' == ''" Command="git remote get-url origin" WorkingDirectory="$(MSBuildThisFileDirectory)"
+          ConsoleToMSBuild="true" StandardOutputImportance="low" StandardErrorImportance="low" IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_GcOrigin" />
+      <Output TaskParameter="ExitCode" PropertyName="_GcOriginExit" />
+    </Exec>
+    <PropertyGroup Condition="'$(_GcOriginExit)' == '0'">
+      <!-- https://github.com/주인/앱.git 과 git@github.com:주인/앱.git 모두 마지막 칸이 앱 저장소의 이름이다. -->
+      <_GcOrigin>$([System.Text.RegularExpressions.Regex]::Replace($(_GcOrigin), `(\.git)?/?$`, ``))</_GcOrigin>
+      <_GcApp>$([System.Text.RegularExpressions.Regex]::Replace($(_GcOrigin), `^.*/`, ``))</_GcApp>
+      <_GcUrl>$([System.Text.RegularExpressions.Regex]::Replace($(_GcOrigin), `[^/]+$`, `app-build-secrets.git`))</_GcUrl>
+    </PropertyGroup>
+    <!-- 빌드 중에는 답할 사람이 없으므로 묻지 않고 실패하게 한다. -->
+    <Exec Condition="'$(_GcUrl)' != ''" Command="git -c http.lowSpeedLimit=1 -c http.lowSpeedTime=15 clone --quiet --depth=1 &quot;$(_GcUrl)&quot; &quot;$(_GcStore)&quot;"
+          EnvironmentVariables="GIT_TERMINAL_PROMPT=0;GCM_INTERACTIVE=never;GIT_SSH_COMMAND=ssh -oBatchMode=yes -oConnectTimeout=15"
+          StandardOutputImportance="low" StandardErrorImportance="low" IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true" />
+    <Copy Condition="'$(_GcUrl)' != '' and Exists('$(_GcStore)/$(_GcApp)/dart_defines.local.json')" SourceFiles="$(_GcStore)/$(_GcApp)/dart_defines.local.json" DestinationFiles="$(_GcFile)" />
+    <RemoveDir Condition="Exists('$(_GcStore)')" Directories="$(_GcStore)" />
+
+    <PropertyGroup>
+      <_GcJson Condition="Exists('$(_GcFile)')">$([System.IO.File]::ReadAllText('$(_GcFile)'))</_GcJson>
+      <_GcJson Condition="!Exists('$(_GcFile)')">$(DART_DEFINES_LOCAL_JSON)</_GcJson>
+      <_GcId>$([System.Text.RegularExpressions.Regex]::Match($(_GcJson), `(?&lt;="JACKSBEAN_GOOGLE_CLIENT_ID"\s*:\s*")[^"]+`))</_GcId>
+      <_GcSecret>$([System.Text.RegularExpressions.Regex]::Match($(_GcJson), `(?&lt;="JACKSBEAN_GOOGLE_CLIENT_SECRET"\s*:\s*")[^"]+`))</_GcSecret>
+      <_GcMissing Condition="'$(_GcId)' == '' or '$(_GcSecret)' == ''">Google sign-in values (JACKSBEAN_GOOGLE_CLIENT_ID, JACKSBEAN_GOOGLE_CLIENT_SECRET) are missing, so sync is off in this build. Fill in dart_defines.local.json, or check access to the private repository app-build-secrets.</_GcMissing>
+    </PropertyGroup>
+    <Error Condition="'$(_GcMissing)' != '' and '$(Configuration)' != 'Debug' and '$(GOOGLE_CLIENT_OPTIONAL)' != '1'" Text="$(_GcMissing) To build without them, set the environment variable GOOGLE_CLIENT_OPTIONAL=1." />
+    <Message Importance="high" Condition="'$(_GcMissing)' != ''" Text="note: $(_GcMissing)" />
+    <ItemGroup Condition="'$(_GcMissing)' == ''">
+      <AssemblyMetadata Include="GoogleClientId" Value="$(_GcId)" />
+      <AssemblyMetadata Include="GoogleClientSecret" Value="$(_GcSecret)" />
+    </ItemGroup>
+  </Target>
+</Project>

@@ -22,7 +22,7 @@ public sealed record MergeNote(MergeItemKind Item, string Id, MergeNoteKind Kind
 public sealed record MergeResult(JsonObject Merged, IReadOnlyList<MergeNote> Notes);
 
 /// <summary>
-/// 두 정책(이 PC 것과 GitHub 것)을 **앱·규칙 단위**로 합친다(3-way: 마지막으로 동기화한 모습 `base` 와 비교).
+/// 두 정책(이 PC 것과 원격 것)을 **앱·규칙 단위**로 합친다(3-way: 마지막으로 동기화한 모습 `base` 와 비교).
 /// 항목마다: 한쪽만 바뀌었으면 바뀐 쪽, 양쪽이 같게 바뀌었으면 그대로, 양쪽이 다르게 바뀌었으면 `updated` 가 더 최근인 쪽(같으면 이 PC).
 /// 한쪽에만 있는 항목은 새로 생긴 것이면 합치고, `base` 에 있었다면 상대가 지운 것이라 따라 지운다(이쪽이 그 뒤에 고쳤으면 남긴다).
 /// `base` 가 없으면(처음 동기화) 지운 것을 알 수 없어서 양쪽을 합집합으로 본다. 합친 뒤에는 편집 때와 같은 규칙(확장자는 한 규칙에만,

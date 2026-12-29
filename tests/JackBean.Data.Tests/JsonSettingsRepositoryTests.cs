@@ -89,10 +89,11 @@ public class JsonSettingsRepositoryTests : IDisposable
     {
         Assert.Null(new AppSettings().SyncRepo);
         var at = new DateTimeOffset(2026, 11, 10, 12, 30, 0, TimeSpan.FromHours(9));
-        Repo().Save(new AppSettings { SyncRepo = "me/policy", SyncLogin = "me", SyncLastAt = at });
+        Repo().Save(new AppSettings { SyncRepo = "me/policy", SyncLogin = "me", SyncAccount = "me@example.com", SyncLastAt = at });
         var back = Repo().Load();
         Assert.Equal("me/policy", back.SyncRepo);
         Assert.Equal("me", back.SyncLogin);
+        Assert.Equal("me@example.com", back.SyncAccount);
         Assert.Equal(at, back.SyncLastAt);
         var json = File.ReadAllText(File_);
         Assert.Contains("\"sync_repo\"", json);

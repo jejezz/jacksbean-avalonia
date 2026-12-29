@@ -15,7 +15,7 @@ public enum TipId
     OpenHome,
     /// <summary>알림 영역 아이콘으로 독을 숨기고 다시 보인다.</summary>
     HideDock,
-    /// <summary>규칙을 GitHub 로 다른 PC 와 맞춘다.</summary>
+    /// <summary>규칙을 Google Drive 로 다른 PC 와 맞춘다.</summary>
     Sync,
 }
 

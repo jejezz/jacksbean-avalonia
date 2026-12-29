@@ -30,7 +30,7 @@ English · [한국어](README.ko.md)
 - **Edit without touching JSON** — a rule editor with extension groups (images, music & voice, video, PDF, documents, spreadsheets, presentations, archives, text, code), up to **255 rules**, overlap checks, drag-free reordering of linked apps, and one-step **undo**. Pick any program with *Browse for another app…*.
 - **“Always open this way”** — tick it in the chooser and the rule is saved for you.
 - **Built-in image viewer** — opens in its own window, one window per file.
-- **Sync across PCs with GitHub** — sign in from the browser (OAuth device flow), pick or create a private repository, press *Sync now*. Rules and apps are merged **per item** (the more recent edit wins; deletions follow). No git needed; the token lives only in the OS secure store (Credential Manager / Keychain / libsecret).
+- **Sync across PCs with Google Drive** — sign in with Google in your browser and press *Sync now*. Rules and apps are merged **per item** (the more recent edit wins; deletions follow). The app can see only the files it created in your Drive, and the sign-in token lives only in the OS secure store (Credential Manager / Keychain / libsecret). Synced through GitHub before? Settings → Sync moves your rules over.
 - **A dock that stays out of the way** — sits at a screen edge, remembers where you put it, shows a ring when you drag over it. A tray icon, a **global shortcut** (Ctrl+Alt+J, Windows) and **start at login** are in Settings.
 - **Looks right** — light/dark, six color palettes including high contrast, 80–160% text size, Korean/English, bundled Gowun Dodum font with a system-font option for file names.
 - **Small and fast** — one **NativeAOT** executable; no .NET runtime to install.
@@ -62,7 +62,7 @@ dotnet run --project src/JackBean.App               # --home --settings --about 
 ./scripts/publish-aot.sh                            # NativeAOT → publish/aot (Windows: scripts\publish-aot.ps1)
 ```
 
-Structure and conventions: [CLAUDE.md](CLAUDE.md) · plans and decisions: [ROADMAP.md](ROADMAP.md). To enable browser sign-in in your own build, register a GitHub OAuth App (enable *Device Flow*), then copy `Directory.Build.local.props.example` to `Directory.Build.local.props` and fill in the Client ID (without one, the app offers token sign-in only).
+Structure and conventions: [CLAUDE.md](CLAUDE.md) · plans and decisions: [ROADMAP.md](ROADMAP.md). Sync needs Google sign-in values at build time ([docs/GOOGLE_SETUP.md](docs/GOOGLE_SETUP.md)). To make a Release build without them (sync stays off), set the environment variable `GOOGLE_CLIENT_OPTIONAL=1`.
 
 Releases are cut on a `vX.Y.Z` tag by running `gh workflow run release.yml --ref vX.Y.Z -f publish=true` (Daylight Taskbench does it; `.github/workflows/release.yml` builds the installers for all three OSes and publishes them together).
 

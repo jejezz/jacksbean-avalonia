@@ -22,8 +22,12 @@ public interface ITokenStore
 
 public static class TokenStores
 {
-    /// <param name="name">저장 항목 이름. 시험은 진짜 로그인 토큰을 지우지 않게 다른 이름을 쓴다.</param>
-    public static ITokenStore Create(string name = "JacksBean GitHub token")
+    public const string Google = "JacksBean Google Drive token";
+    /// <summary>v0.5.0 까지의 GitHub 로그인. Google Drive 로 옮기고 나면 지운다.</summary>
+    public const string GitHub = "JacksBean GitHub token";
+
+    /// <param name="name">저장 항목 이름(로그인마다 다르게). 시험은 진짜 로그인 토큰을 지우지 않게 다른 이름을 쓴다.</param>
+    public static ITokenStore Create(string name)
     {
         if (OperatingSystem.IsWindows()) return new WindowsCredentialStore(name);
         if (OperatingSystem.IsMacOS()) return new MacKeychainStore(name);
@@ -152,7 +156,7 @@ internal sealed class SecretToolStore(string service) : ITokenStore
 
     public void Write(string token)
     {
-        var r = ProcessUtil.Run("secret-tool", ["store", "--label=Jack's Bean GitHub token", "service", service, "account", "github"], stdin: token);
+        var r = ProcessUtil.Run("secret-tool", ["store", "--label=Jack's Bean sign-in", "service", service, "account", "github"], stdin: token);
         if (r.ExitCode != 0) throw new IOException($"보안 저장소에 저장하지 못했습니다: {r.Error.Trim()}");
     }
 

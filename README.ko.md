@@ -32,7 +32,7 @@
 - **JSON 없이 편집** — 확장자 묶음(이미지·음악·음성·영상·PDF·문서·스프레드시트·프레젠테이션·압축·텍스트·코드), 최대 **255개 규칙**, 겹침 검사, 연결한 앱의 순서 바꾸기, 한 단계 **실행 취소**. *다른 앱 찾아보기…* 로 어떤 프로그램이든 고를 수 있습니다.
 - **“항상 이렇게 열기”** — 앱 고르기에서 체크하면 규칙이 알아서 저장됩니다.
 - **내장 이미지 뷰어** — 별도 창으로, 파일 하나에 창 하나씩 엽니다.
-- **GitHub로 여러 PC 동기화** — 브라우저로 로그인(OAuth 장치 흐름)하고, 비공개 저장소를 고르거나 만든 뒤 *지금 동기화*를 누릅니다. 규칙과 앱은 **항목 단위**로 합쳐집니다(더 최근에 고친 쪽이 이기고, 지운 것은 따라 지워집니다). git이 필요 없고, 토큰은 OS 보안 저장소(자격 증명 관리자·키체인·libsecret)에만 보관됩니다.
+- **Google Drive로 여러 PC 동기화** — 브라우저에서 Google로 로그인하고 *지금 동기화*를 누릅니다. 규칙과 앱은 **항목 단위**로 합쳐집니다(더 최근에 고친 쪽이 이기고, 지운 것은 따라 지워집니다). 앱은 Drive에서 자기가 만든 파일만 볼 수 있고, 로그인 토큰은 OS 보안 저장소(자격 증명 관리자·키체인·libsecret)에만 보관됩니다. 전에 GitHub로 동기화했다면 설정의 *동기화*에서 옮길 수 있습니다.
 - **방해하지 않는 독** — 화면 가장자리에 있고, 놓은 자리를 기억하며, 위로 끌어오면 테두리가 켜집니다. 트레이 아이콘, **전역 단축키**(Ctrl+Alt+J, Windows), **로그인할 때 자동 시작**은 설정에서 켭니다.
 - **보기 좋게** — 라이트/다크, 고대비를 포함한 색 구성 6가지, 글자 크기 80~160%, 한국어/영어, 고운돋움 번들(파일 이름은 시스템 글꼴 선택 가능).
 - **작고 빠르게** — **NativeAOT** 실행 파일 하나, .NET 런타임을 따로 설치하지 않습니다.
@@ -64,7 +64,7 @@ dotnet run --project src/JackBean.App               # --home --settings --about 
 ./scripts/publish-aot.sh                            # NativeAOT → publish/aot (Windows: scripts\publish-aot.ps1)
 ```
 
-구조와 규약은 [CLAUDE.md](CLAUDE.md), 계획과 결정은 [ROADMAP.md](ROADMAP.md)를 보세요. 직접 빌드에서 브라우저 로그인을 켜려면 GitHub OAuth App(*Device Flow* 켜기)을 등록하고 `Directory.Build.local.props.example`을 `Directory.Build.local.props`로 복사해 Client ID를 채우세요(없으면 토큰 입력 로그인만 보입니다).
+구조와 규약은 [CLAUDE.md](CLAUDE.md), 계획과 결정은 [ROADMAP.md](ROADMAP.md)를 보세요. 동기화에는 빌드할 때 넣는 Google 로그인 값이 필요합니다([docs/GOOGLE_SETUP.md](docs/GOOGLE_SETUP.md)). 값 없이 Release를 빌드하려면(동기화는 꺼집니다) 환경 변수 `GOOGLE_CLIENT_OPTIONAL=1`을 두세요.
 
 릴리스는 `vX.Y.Z` 태그에서 `gh workflow run release.yml --ref vX.Y.Z -f publish=true`를 실행하면 만들어집니다(Daylight Taskbench가 실행. `.github/workflows/release.yml`이 세 OS의 설치 파일을 빌드해 한꺼번에 게시합니다).
 
