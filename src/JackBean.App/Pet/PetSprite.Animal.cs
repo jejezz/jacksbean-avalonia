@@ -11,6 +11,9 @@ internal sealed partial class PetSprite
     /// <summary>원본은 창에 꽉 차서, 뛰거나 고개를 기울여도 잘리지 않게 발바닥을 중심으로 줄인다.</summary>
     private const double ArtScale = 0.88;
 
+    /// <summary>원본은 머리가 가슴을 덮어 앞다리가 턱에서 나오는 것처럼 보인다. 머리를 들어 어깨를 드러낸다.</summary>
+    private const double HeadLift = -4;
+
     private bool IsCat => Kind is PetKind.Cat or PetKind.Bicolor;
     private bool Droops => _mood == PetMood.Tired || _action == PetAction.Sleep;
 
@@ -62,7 +65,7 @@ internal sealed partial class PetSprite
         Draw(g, art["torso"], new(0, 0, lift + bob));
         Draw(g, art["leg_back_near"], Leg(0));
         Draw(g, art["leg_front_near"], Leg(Math.PI));
-        return DrawHead(g, art, new(walking ? _mood == PetMood.Hot ? 6 : 2 : 0, 0, lift + bob + (walking ? 0 : Breath() * 0.4)));
+        return DrawHead(g, art, new(walking ? _mood == PetMood.Hot ? 6 : 2 : 0, 0, HeadLift + lift + bob + (walking ? 0 : Breath() * 0.4)));
     }
 
     /// <summary>뛰어오를 때는 앞뒤로 쭉 뻗고, 떨어질 때는 네 다리를 벌리고 버둥거린다.</summary>
@@ -79,7 +82,7 @@ internal sealed partial class PetSprite
             Draw(g, art["leg_back_near"], new(jump ? 50 : 30 - flail, 1, -1));
             Draw(g, art["leg_front_near"], new(jump ? -42 : -14 + flail, 1, -1));
         }
-        return DrawHead(g, art, jump ? new(-5, -2, -5) : new(5, -2, 0));
+        return DrawHead(g, art, jump ? new(-5, -2, -5) : new(5, -2, HeadLift));
     }
 
     /// <summary>집어 들면 몸이 아래로 축 늘어져 머리를 중심으로 흔들린다.</summary>
@@ -90,26 +93,27 @@ internal sealed partial class PetSprite
         using (g.PushTransform(Around(new Point(center, 8), Math.Sin(_time * 7) * 5)))
         {
             Draw(g, art["tail"], new(-104 + kick, center - 30, 19, 0.8, 0.8));
-            Draw(g, art["torso"], new(-90, center - 39.5, 5, 0.68, 0.85));
+            Draw(g, art["torso"], new(-90, center - 39.5, 5, 0.68, 0.85), art["torso"].Shapes.Take(1));   // 배 쪽이라 등의 무늬는 뺀다
             // 정면이라 가까운 쪽 다리를 좌우로 뒤집어 쓴다.
             foreach (var side in new[] { -1, 1 })
             {
-                Draw(g, art["leg_back_near"], new(-side * 6 + kick, center + side * 6.5 - 22, 15, side * 0.8, 0.8));
-                Draw(g, art["leg_front_near"], new(-side * 38 + kick, center + side * 11 - 53, 0, side * 0.75, 0.75));
+                Draw(g, art["leg_back_near"], new(-side * 6 + kick, center + side * 5.5 - 22, 11.5, side * 0.8, 0.95));
+                Draw(g, art["leg_front_near"], new(-side * 38 + kick, center + side * 6.5 - 53, -2, side * 0.75, 0.92));
             }
             return DrawHead(g, art, new(0, center - 61, 1));
         }
     }
 
-    /// <summary>바닥에 엉덩이를 붙이고 앞다리를 세운다.</summary>
+    /// <summary>바닥에 엉덩이를 붙이고 뒷다리를 접은 채 앞다리를 세운다. 머리를 들어 가슴과 어깨가 보이게 한다. 선 자세의 부위로는 이 모양이 안 나와 따로 그린 부위(sit_*)를 쓴다.</summary>
     private Point SitUp(DrawingContext g, PetArt art)
     {
-        Draw(g, art["tail"], Tail(-24, 14, 2));
-        Draw(g, art["leg_front_far"], new(0, -3, 0));
-        Draw(g, art["torso"], new(-32, 1, 1, 0.86, 1));
-        Draw(g, art["leg_front_near"], new(0, 3, 0));
-        Draw(g, art["leg_back_near"], new(0, 9, 9, 1.25, 0.55));
-        return DrawHead(g, art, new(0, -3, -2 + Breath() * 0.4));
+        // 지치면 꼬리를 바닥에 뉘어 둔다(늘어뜨리면 바닥 아래로 내려간다).
+        Draw(g, art["tail"], Droops ? new(-62, 0, 17, 0.8, 0.8) : Tail(-24, 15, 1));
+        Draw(g, art["sit_leg_front_far"], Place.Rest);
+        Draw(g, art["sit_torso"], Place.Rest);
+        Draw(g, art["sit_leg_front_near"], Place.Rest);
+        Draw(g, art["sit_leg_back"], Place.Rest);
+        return DrawHead(g, art, new(0, -3, -9 + Breath() * 0.4));
     }
 
     /// <summary>창 가장자리에서는 엎드려 앞발과 꼬리를 아래로 늘어뜨린다.</summary>
@@ -117,11 +121,11 @@ internal sealed partial class PetSprite
     {
         var sway = _mood == PetMood.Tired ? 0 : Math.Sin(_time * 2.4) * 5;
         Draw(g, art["tail"], new(-128 + sway, 0, 10, 0.9, 0.9));
+        Draw(g, art["leg_front_far"], new(-sway, -2, 11));
         Draw(g, art["torso"], new(0, 0, 8));
-        Draw(g, art["leg_back_near"], new(0, 5, 10, 1.2, 0.5));
-        Draw(g, art["leg_front_far"], new(-sway, 0, 13));
-        Draw(g, art["leg_front_near"], new(sway, 0, 14));
-        return DrawHead(g, art, new(0, 0, 14 + Breath() * 0.4));
+        Draw(g, art["sit_leg_back"], new(0, -5, 1));
+        Draw(g, art["leg_front_near"], new(sway, 0, 11));
+        return DrawHead(g, art, new(0, 0, 4 + Breath() * 0.4));
     }
 
     /// <summary>배를 깔고 머리를 내린다. 고양이는 꼬리로 몸을 감는다.</summary>
