@@ -137,6 +137,7 @@ Windows 설치 프로그램(`installer/windows/app.iss`)은 트레이에 숨어 
 - **설정**: 저장 키 `theme_mode accent_palette text_scale app_locale ui_font_family window_placement dock_position global_hotkey sync_repo sync_login sync_last_at startup_tips startup_tips_next dock_dropped_once recent_history pet_enabled pet_kind pet_pinned pet_pin_minutes pet_pinned_until pet_position`. `SettingsController.Update(...)`로 바꾸면 바로 적용·(모아서)저장되고 열린 모든 창이 따라온다.
 - **창 위치**: 홈 창은 `PlacementMath`로 기억·복원(window-placement.md), 새 독립 창은 `WindowPlacementHelper.OpenNear`.
 - **창 제목**: 홈 창(앱 창)은 `Jack’s Bean`, 그 밖의 보조 창·대화상자는 항상 `창 이름 — Jack’s Bean`(`WindowTitle.Of`). 새 창을 만들면 이것으로 제목을 정한다.
+- **제목 표시줄과 앱 바**: 규약 `title-bar.md`를 적용했다(2026-12-30). OS가 그리는 제목 표시줄을 `Platform/TitleBarStyle`(규약 템플릿 사본)이 바로 아래 면과 같은 색으로 칠하고, 창 테두리는 구분선 색을 섞은 색이다. 홈 창과 텍스트 에디터만 제목을 숨긴다. 앱 바의 포커스 물들임은 없앴다. 독·펫·스낵바·대화상자는 OS 제목 표시줄이 없어 대상이 아니다. 새 OS 창을 만들면 생성자에서 `TitleBarStyle.Attach`를 부른다. macOS는 **미확인**, Linux는 그대로다.
 - **단축키**: 설정 ⌘,/Ctrl+, · 정보 F1 · 새로 고침 F5/⌘R · 창 닫기 ⌘W · 대화상자 Esc. macOS 메뉴 막대에 정보·설정·종료.
 - **업데이트**: 형제 앱과 같은 흐름(`Services/Updates` + `App/Updates`). 시작 5초 뒤 하루 1회 자동 확인(알림은 홈 창, 없으면 펫·독 옆에 포커스를 가져가지 않고 뜨고, 숨겨 두었으면 나타날 때까지 기다린다), 정보 창의 [업데이트 확인]. 서버 주소는 `AppUpdateServer`(`-p:AppUpdateServer=`로 바꿈, 빈 값이면 끔).
 

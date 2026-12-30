@@ -219,16 +219,6 @@
         <Style Selector="Border.error TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource AppDanger}" />
         </Style>
-        <!-- 앱 바 포커스 물들임 (ui-ux.md §4): 창이 포커스를 받으면 바가 서서히 강조색으로 물든다 -->
-        <Style Selector="Border.tint">
-            <Setter Property="Background" Value="{DynamicResource AppPrimary}" />
-            <Setter Property="Opacity" Value="0" />
-            <Setter Property="IsHitTestVisible" Value="False" />
-            <Setter Property="Transitions">
-                <Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.3" Easing="CubicEaseOut" /></Transitions>
-            </Setter>
-        </Style>
-        <Style Selector="Border.tint.active"><Setter Property="Opacity" Value="0.12" /></Style>
 
         <!-- 내용 안의 파일 이름·경로는 시스템 글꼴 (fonts.md §3), 로그·체크섬은 고정폭 (§4) -->
         <Style Selector="TextBlock.user, SelectableTextBlock.user">

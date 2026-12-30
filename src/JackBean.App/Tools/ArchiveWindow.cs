@@ -33,6 +33,7 @@ internal sealed class ArchiveWindow : Window
 
     public ArchiveWindow(IReadOnlyList<string> paths)
     {
+        Platform.TitleBarStyle.Attach(this, "AppBg");
         _paths = paths;
         _extractMode = paths.Count == 1 && ArchiveService.IsZip(paths[0]) && File.Exists(paths[0]);
         var s = Strings.Current;

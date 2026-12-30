@@ -55,6 +55,7 @@ public sealed class AppsEditorWindow : Window
 
     private AppsEditorWindow()
     {
+        Platform.TitleBarStyle.Attach(this, "AppBg");
         Width = 880; Height = 560; MinWidth = 640; MinHeight = 420;
         Title = WindowTitle.Of(Strings.Current.AppsEditorTitle);
 

@@ -25,10 +25,13 @@ public sealed class HomeWindow : Window
     private const double DefaultWidth = 960, DefaultHeight = 640;   // 작은 유틸리티 기본 크기, 최소는 960×600 이하 (ui-ux.md §5)
     private PolicyDocument? _policy;
     private bool _trackPlacement;
-    private Border _tint = new() { Classes = { "tint" } };
+
+    private static readonly Lazy<Avalonia.Media.Imaging.Bitmap> AppIconImage = new(() => new(Avalonia.Platform.AssetLoader.Open(new Uri("avares://JacksBean/Assets/app_icon.png"))));
+    private static Avalonia.Media.Imaging.Bitmap AppIcon => AppIconImage.Value;
 
     public HomeWindow()
     {
+        Platform.TitleBarStyle.Attach(this, "AppSurface", hideTitle: true);
         Width = DefaultWidth; Height = DefaultHeight; MinWidth = 960; MinHeight = 600;
         RestorePlacement();
         Build();
@@ -37,8 +40,6 @@ public sealed class HomeWindow : Window
         App.PolicyChanged += OnPolicyChanged;
         App.SyncChanged += OnSyncChanged;
         Closed += (_, _) => { Strings.Changed -= OnLanguageChanged; App.PolicyChanged -= OnPolicyChanged; App.SyncChanged -= OnSyncChanged; };
-        Activated += (_, _) => _tint.Classes.Set("active", true);
-        Deactivated += (_, _) => _tint.Classes.Set("active", false);
         PositionChanged += (_, _) => SavePlacement();
         PropertyChanged += (_, e) => { if (e.Property == ClientSizeProperty || e.Property == WindowStateProperty) SavePlacement(); };
         Closing += (_, _) => App.Settings.Flush();
@@ -122,22 +123,26 @@ public sealed class HomeWindow : Window
     {
         var s = Strings.Current;
         Title = AppIdentity.DisplayName;
-        _tint = new Border { Classes = { "tint" } };
-        _tint.Classes.Set("active", IsActive);
 
+        // 제목 표시줄은 앱 바와 같은 색이고 제목·아이콘을 숨긴다 (title-bar.md)
+        var icon = new Image { Source = AppIcon, Width = 32, Height = 32, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
+        RenderOptions.SetBitmapInterpolationMode(icon, Avalonia.Media.Imaging.BitmapInterpolationMode.HighQuality);
+        Avalonia.Automation.AutomationProperties.SetAccessibilityView(icon, Avalonia.Automation.AccessibilityView.Raw);
         var title = new TextBlock { Text = AppIdentity.DisplayName, VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeight.ExtraBold };
         title.Bind(TextBlock.FontSizeProperty, this.GetResourceObservable("FsTitle"));
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
         buttons.Children.Add(ToolButton("settings", s.SettingsTooltip, () => SettingsWindow.Open(this)));
         buttons.Children.Add(ToolButton("info", s.AboutTooltip, () => Dialogs.AboutDialog.Open(this)));
-        Grid.SetColumn(buttons, 1);
-        var barGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(14, 0) };
+        Grid.SetColumn(title, 1);
+        Grid.SetColumn(buttons, 2);
+        var barGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), Margin = new Thickness(14, 0) };
+        barGrid.Children.Add(icon);
         barGrid.Children.Add(title);
         barGrid.Children.Add(buttons);
         var bar = new Border { BorderThickness = new Thickness(0, 0, 0, 1), Height = 44 };
         bar.Bind(Border.BackgroundProperty, this.GetResourceObservable("AppSurface"));
         bar.Bind(Border.BorderBrushProperty, this.GetResourceObservable("AppStroke"));
-        bar.Child = new Grid { Children = { _tint, barGrid } };
+        bar.Child = barGrid;
 
         var root = new DockPanel();
         DockPanel.SetDock(bar, Dock.Top);

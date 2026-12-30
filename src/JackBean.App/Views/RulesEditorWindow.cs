@@ -76,6 +76,7 @@ public sealed partial class RulesEditorWindow : Window
 
     private RulesEditorWindow(Section start)
     {
+        Platform.TitleBarStyle.Attach(this, "AppBg");
         _section = start;
         Width = 920; Height = 640; MinWidth = 700; MinHeight = 460;
         Title = WindowTitle.Of(Strings.Current.RulesEditorTitle);

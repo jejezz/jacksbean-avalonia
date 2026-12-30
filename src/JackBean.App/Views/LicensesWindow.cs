@@ -45,6 +45,7 @@ public sealed class LicensesWindow : Window
 
     LicensesWindow()
     {
+        Platform.TitleBarStyle.Attach(this, "AppBg");
         var s = Strings.Current;
         Title = WindowTitle.Of(s.LicensesTitle);
         Width = 720;
