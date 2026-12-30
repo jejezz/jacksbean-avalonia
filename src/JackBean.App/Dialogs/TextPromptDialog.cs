@@ -20,6 +20,7 @@ public sealed class TextPromptDialog : DialogBase
     {
         Title = WindowTitle.Of(title);
         MinWidth = 440;
+        MaxWidth = 440;
 
         var heading = new TextBlock { Text = title, FontWeight = FontWeight.Bold };
         heading.Bind(TextBlock.FontSizeProperty, this.GetResourceObservable("FsTitle"));

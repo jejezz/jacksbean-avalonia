@@ -18,7 +18,7 @@ Flutter 판(`jacksbean-flutter`, 개발 종료)에서 C#/Avalonia(.NET 10)로 �
 ## 창 크롬·단추 정책 (따를 것)
 정책 원문: `snapdock-flutter/docs/WINDOW_CHROME.md`(`D:/01.Work/01.Projects/13.FlutterProject/snapdock-flutter/docs/`). 요약:
 - **사용자가 따로 놓고 쓰는 창이면 OS 창(타이틀바 있음), 지금 하던 일에 딸린 질문·정보면 타이틀바 없는 모달.** 애매하면 모달(A)로 시작한다(부모를 막는가 · 결과가 돌아오는가 · 여러 개 띄우는가 · 다른 앱 뒤로 보냈다 다시 찾는가).
-- 이 앱의 분류: **A** 정보·확인/취소·메시지·텍스트 입력·GitHub 로그인/저장소·업데이트 안내/진행/확인 중 → 전부 `DialogBase`(`WindowDecorations=None`, 작업 표시줄 없음, 소유 창 가운데, 앱이 그린 둥근 테두리 `Border.dialogframe`, 가로 최대 440 내외(GitHub 대화상자는 내용이 많아 520~600), Esc 로 닫기, 제목은 본문 첫 줄 한 곳). 새 대화상자는 `DialogBase` 를 쓰고 `Content` 에 본문만 넣는다.
+- 이 앱의 분류: **A** 정보·확인/취소·메시지·텍스트 입력·GitHub 로그인/저장소·업데이트 안내/진행/확인 중 → 전부 `DialogBase`(`WindowDecorations=None`, 작업 표시줄 없음, 소유 창 가운데, 앱이 그린 둥근 테두리 `Border.dialogframe`, 가로 최대 440 내외(GitHub 대화상자는 내용이 많아 520~600), Esc 로 닫기, 제목은 본문 첫 줄 한 곳). 새 대화상자는 `DialogBase` 를 쓰고 `Content` 에 본문만 넣는다. **`MaxWidth` 를 꼭 정한다**(없으면 가운데에서 벗어나 뜬다). 펫·독(항상 위)에 딸린 대화상자는 `DialogBase` 가 항상 위로 맞춘다 — 안 그러면 그 위의 대화상자가 뒤에 깔린다.
   **B** 설정·앱 편집·규칙 편집·텍스트 에디터·PDF/이미지/오디오/비디오/압축/VS Code 프로필 도구 창(부모를 막지 않고 따로 쓴다 — OS 타이틀바). **C** 홈 창. **D** 독·스낵바·최근 작업·트레이. **E** 라이선스(원래 부모 전체를 덮는 화면이어야 하나 지금은 B 형태의 별도 창 — 고치려면 정보 대화상자를 거치지 않는 라우트로).
 - **대화상자 위의 대화상자는 한 단계까지.** OS 창 안의 대화상자는 다시 A 규칙(창 안의 창 안의 OS 창을 만들지 않는다).
 - **단추(`App.axaml` 한 곳에서만 정의)**: 기본 `Button` = 보조 동작, 배경 없는 강조색 글자(회색 칩 금지). `Classes="accent"` = 주 동작, 강조색 채운 알약, 대화상자에 하나, **맨 오른쪽**. `accent danger` = 되돌릴 수 없는 파괴 동작(오류색 채움). `outlined` = 본문 안의 중요한 보조. 글자는 하는 일을 적는다("확인"보다 "저장"·"업데이트"). 단추 모양을 코드에서 따로 정하지 않는다.
@@ -138,7 +138,7 @@ Windows 설치 프로그램(`installer/windows/app.iss`)은 트레이에 숨어 
 - **창 위치**: 홈 창은 `PlacementMath`로 기억·복원(window-placement.md), 새 독립 창은 `WindowPlacementHelper.OpenNear`.
 - **창 제목**: 홈 창(앱 창)은 `Jack’s Bean`, 그 밖의 보조 창·대화상자는 항상 `창 이름 — Jack’s Bean`(`WindowTitle.Of`). 새 창을 만들면 이것으로 제목을 정한다.
 - **단축키**: 설정 ⌘,/Ctrl+, · 정보 F1 · 새로 고침 F5/⌘R · 창 닫기 ⌘W · 대화상자 Esc. macOS 메뉴 막대에 정보·설정·종료.
-- **업데이트**: 형제 앱과 같은 흐름(`Services/Updates` + `App/Updates`). 시작 5초 뒤 하루 1회 자동 확인, 정보 창의 [업데이트 확인]. 서버 주소는 `AppUpdateServer`(`-p:AppUpdateServer=`로 바꿈, 빈 값이면 끔).
+- **업데이트**: 형제 앱과 같은 흐름(`Services/Updates` + `App/Updates`). 시작 5초 뒤 하루 1회 자동 확인(알림은 홈 창, 없으면 펫·독 옆에 포커스를 가져가지 않고 뜨고, 숨겨 두었으면 나타날 때까지 기다린다), 정보 창의 [업데이트 확인]. 서버 주소는 `AppUpdateServer`(`-p:AppUpdateServer=`로 바꿈, 빈 값이면 끔).
 
 ## 빌드·테스트·실행
 ```

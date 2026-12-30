@@ -15,11 +15,12 @@ public sealed class MessageDialog : DialogBase
     readonly TaskCompletionSource<int> _result = new();
 
     /// <param name="side">단추 줄 왼쪽 끝의 글자 단추 (예: 릴리스 노트 보기). 눌러도 창은 닫히지 않는다.</param>
+    /// <param name="activate">거짓이면 쓰던 앱의 포커스를 가져가지 않고 뜬다(사용자가 부르지 않은 알림).</param>
     /// <param name="buttons">왼쪽에서 오른쪽 순서. 기본 버튼은 주색이고 처음에 초점을 받는다.</param>
     public static Task<int> ShowAsync(Window owner, string title, string message, string[] buttons, int defaultIndex, int cancelIndex,
-        (string Label, Action Run)? side = null)
+        (string Label, Action Run)? side = null, bool activate = true)
     {
-        var dialog = new MessageDialog(title, message, buttons, defaultIndex, cancelIndex, side);
+        var dialog = new MessageDialog(title, message, buttons, defaultIndex, cancelIndex, side) { ShowActivated = activate };
         _ = dialog.ShowDialog(owner);
         return dialog._result.Task;
     }
