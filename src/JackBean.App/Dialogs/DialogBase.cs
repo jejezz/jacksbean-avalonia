@@ -42,11 +42,14 @@ public abstract class DialogBase : Window
         Close();
     }
 
-    protected override void OnOpened(EventArgs e)
+    /// <summary>
+    /// 펫·독은 "항상 위" 창이라 거기 딸린 대화상자도 OS 가 항상 위로 올리지만, 그 대화상자가 여는 대화상자는 따라 올라가지 않아 뒤에 깔린다.
+    /// 그래서 소유 창을 따라 맞춘다. 반드시 띄우기 <b>전에</b> 정한다 — 뜬 뒤에 바꾸면 다른 앱이 앞에 있을 때 여전히 뒤에 깔린다.
+    /// </summary>
+    public new Task ShowDialog(Window owner)
     {
-        // 펫·독은 "항상 위" 창이라 거기 딸린 대화상자도 OS 가 항상 위로 올린다. 그 대화상자가 여는 대화상자는 따라 올라가지 않아 뒤에 깔린다 — 직접 맞춘다.
-        if (Owner is Window { Topmost: true }) Topmost = true;
-        base.OnOpened(e);
+        if (owner.Topmost) Topmost = true;
+        return base.ShowDialog(owner);
     }
 
     protected override void OnClosed(EventArgs e)
