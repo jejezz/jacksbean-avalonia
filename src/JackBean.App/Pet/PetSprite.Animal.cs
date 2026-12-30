@@ -4,251 +4,227 @@ using JackBean.Domain.Pet;
 
 namespace JackBean.App.Pet;
 
-// 고양이·강아지: 큰 머리에 몸통·꼬리·네 다리가 따로 있다. 좌표는 모두 오른쪽을 볼 때의 것이고, 왼쪽을 볼 때는 그림 전체를 뒤집는다.
+// 고양이·강아지: 원본 그림(PetArt)의 부위를 돌리고 옮겨 자세를 만든다.
+// 좌표는 모두 원본 그림의 것(오른쪽을 볼 때)이고, 왼쪽을 볼 때는 그림 전체를 뒤집는다.
 internal sealed partial class PetSprite
 {
-    /// <summary>머리 타원의 반지름. 얼굴이 작은 크기에서도 보이도록 몸보다 크다.</summary>
-    private const double HeadX = 23, HeadY = 17;
+    /// <summary>원본은 창에 꽉 차서, 뛰거나 고개를 기울여도 잘리지 않게 발바닥을 중심으로 줄인다.</summary>
+    private const double ArtScale = 0.88;
 
-    /// <summary>몸의 한 부분. <c>Width</c> 가 있으면 그 굵기의 선(다리·꼬리·몸통), 0 이면 채운 모양.</summary>
-    private readonly record struct Part(Geometry Shape, double Width = 0);
-
-    private bool IsCat => Kind == PetKind.Cat;
-    private double LegWidth => IsCat ? 6.8 : 7.2;
-    private double BodyWidth => IsCat ? 19 : 20.5;
+    private bool IsCat => Kind is PetKind.Cat or PetKind.Bicolor;
     private bool Droops => _mood == PetMood.Tired || _action == PetAction.Sleep;
 
-    private static Part Dot(double x, double y, double rx, double ry) => new(new EllipseGeometry(new Rect(x - rx, y - ry, rx * 2, ry * 2)));
-    private static Part Bar(Point from, Point to, double width) => new(new LineGeometry(from, to), width);
-
-    /// <summary>겹친 부분들을 한 덩어리로 그린다: 테두리를 모두 먼저, 채움을 그 위에 — 이음매에 테두리가 남지 않는다.</summary>
-    private void Join(DrawingContext g, IBrush fill, params ReadOnlySpan<Part> parts)
+    /// <summary>부위 하나를 놓는 법: 회전 중심(pivot)에서 줄이고 돌린 뒤 옮긴다.</summary>
+    private readonly record struct Place(double Turn = 0, double X = 0, double Y = 0, double ScaleX = 1, double ScaleY = 1)
     {
-        foreach (var p in parts) g.DrawGeometry(p.Width == 0 ? Look.Outline : null, Round(Look.Outline, p.Width + 3.8), p.Shape);
-        foreach (var p in parts) g.DrawGeometry(p.Width == 0 ? fill : null, p.Width == 0 ? null : Round(fill, p.Width), p.Shape);
+        /// <summary>원본 그대로(<c>default</c> 는 크기가 0 이라 쓰지 않는다).</summary>
+        public static readonly Place Rest = new(0);
     }
 
     private void DrawAnimal(DrawingContext g)
     {
-        var breath = Math.Sin(_time * (_action == PetAction.Sleep ? 1.6 : 3));
-        var head = _action switch
-        {
-            PetAction.Sit when _onWindow => new Point(62, 57 + breath * 0.4),
-            PetAction.Sit => new Point(56, 38 + breath * 0.4),
-            PetAction.Sleep => new Point(62, 60 + breath * 0.5),
-            PetAction.Held => new Point(48, 32),
-            PetAction.Jump => new Point(60, 36),
-            PetAction.Fall => new Point(61, 42),
-            PetAction.Walk => new Point(62, 40),
-            _ => new Point(62, 41 + breath * 0.4),
-        };
-        // 강아지의 펄럭이는 귀가 창 밖으로 잘리지 않게 머리를 조금 안쪽에 둔다.
-        if (!IsCat && _action is not (PetAction.Sit or PetAction.Sleep or PetAction.Held)) head = head.WithX(head.X - 4);
-        using (g.PushTransform(_facing < 0 ? Matrix.CreateScale(-1, 1) * Matrix.CreateTranslation(Canvas, 0) : Matrix.Identity))
-            switch (_action)
+        var art = PetArt.Of(Kind);
+        var fit = Matrix.CreateScale(ArtScale, ArtScale) * Matrix.CreateTranslation(Canvas / 2 * (1 - ArtScale), FootY * (1 - ArtScale));
+        if (_facing < 0) fit *= Matrix.CreateScale(-1, 1) * Matrix.CreateTranslation(Canvas, 0);
+        Point head;
+        using (g.PushTransform(fit))
+            head = _action switch
             {
-                case PetAction.Sit when _onWindow: LieOnEdge(g, head); break;
-                case PetAction.Sit: SitUp(g, head); break;
-                case PetAction.Sleep: CurlUp(g, head, breath); break;
-                case PetAction.Held: Dangle(g, head); break;
-                case PetAction.Jump or PetAction.Fall: Leap(g, head); break;
-                default: StandOrWalk(g, head); break;
-            }
-        // 글자(Z)가 뒤집히지 않게 몸 밖의 표시는 따로. 잘 때는 귀 위에서 나온다.
-        DrawMarks(g, Canvas / 2 + _facing * (head.X - Canvas / 2), head.Y - HeadY - (_action == PetAction.Sleep ? 10 : 0));
+                PetAction.Sit when _onWindow => LieOnEdge(g, art),
+                PetAction.Sit => SitUp(g, art),
+                PetAction.Sleep => CurlUp(g, art),
+                PetAction.Held => Dangle(g, art),
+                PetAction.Jump or PetAction.Fall => Leap(g, art),
+                _ => StandOrWalk(g, art),
+            };
+        // 글자(Z)가 뒤집히지 않게 몸 밖의 표시는 따로.
+        head = head.Transform(fit);
+        DrawMarks(g, head.X, head.Y - (_action == PetAction.Sleep ? 26 : 19));
     }
 
-    // ── 자세 ────────────────────────────────────────────────────────────────────────
+    // ── 자세 (돌려주는 것은 머리 가운데) ─────────────────────────────────────────────
 
-    private void StandOrWalk(DrawingContext g, Point head)
+    private Point StandOrWalk(DrawingContext g, PetArt art)
     {
         var walking = _action == PetAction.Walk;
         var pace = _mood == PetMood.Hot ? 22 : _mood == PetMood.Tired ? 5 : 10;
-        var bob = walking ? Math.Abs(Math.Sin(_time * pace)) * 1.6 : 0;
-        var lift = _action == PetAction.Happy ? Math.Abs(Math.Sin(_time * 9)) * 9 : 0;
+        var bob = walking ? -Math.Abs(Math.Sin(_time * pace)) * 1.6 : 0;
+        var lift = _action == PetAction.Happy ? -Math.Abs(Math.Sin(_time * 9)) * 9 : 0;
 
         // 걸을 때는 대각선끼리 함께 움직이고, 앞으로 나갈 때 발을 든다.
-        (Point, Point) Leg(double x, double phase, double foot)
-        {
-            var (dx, up) = walking ? (Math.Sin(_time * pace + phase) * 5.5, Math.Max(0, Math.Cos(_time * pace + phase)) * 3) : (0, 0);
-            return (new Point(x, 64 - bob), new Point(x + dx, foot - up));
-        }
+        Place Leg(double phase) => walking
+            ? new(-Math.Sin(_time * pace + phase) * 17, 0, lift - Math.Max(0, Math.Cos(_time * pace + phase)) * 3)
+            : new(0, 0, lift);
 
-        using (g.PushTransform(Matrix.CreateTranslation(0, -lift)))
-        {
-            DrawTail(g, 23, 57 - bob);
-            // 먼 쪽 다리도 걸을 때는 털색이다(색이 번갈아 보이면 게처럼 옆으로 걷는 것 같다).
-            foreach (var (hip, foot) in new[] { Leg(36, Math.PI, 73), Leg(59, 0, 73) }) DrawLeg(g, hip, foot, far: !walking);
-            DrawTrunk(g, new Point(28, 59.5 - bob), new Point(53, 59.5 - bob), Leg(28, 0, 74.4), Leg(51, Math.PI, 74.4));
-            DrawHead(g, head.WithY(head.Y - bob), walking ? _mood == PetMood.Hot ? 7 : 3 : 0);
-        }
+        Draw(g, art["tail"], Tail(0, lift + bob));
+        Draw(g, art["leg_back_far"], Leg(Math.PI));
+        Draw(g, art["leg_front_far"], Leg(0));
+        Draw(g, art["torso"], new(0, 0, lift + bob));
+        Draw(g, art["leg_back_near"], Leg(0));
+        Draw(g, art["leg_front_near"], Leg(Math.PI));
+        return DrawHead(g, art, new(walking ? _mood == PetMood.Hot ? 6 : 2 : 0, 0, lift + bob + (walking ? 0 : Breath() * 0.4)));
     }
 
     /// <summary>뛰어오를 때는 앞뒤로 쭉 뻗고, 떨어질 때는 네 다리를 벌리고 버둥거린다.</summary>
-    private void Leap(DrawingContext g, Point head)
+    private Point Leap(DrawingContext g, PetArt art)
     {
-        if (_action == PetAction.Jump)
+        var jump = _action == PetAction.Jump;
+        var flail = jump ? 0 : Math.Sin(_time * 16) * 7;
+        using (g.PushTransform(Around(new Point(41, 57), jump ? -10 : 4)))
         {
-            DrawTail(g, 24, 54);
-            DrawLeg(g, new Point(34, 60), new Point(25, 71), far: true);
-            DrawLeg(g, new Point(58, 56), new Point(73, 61), far: true);
-            DrawTrunk(g, new Point(29, 56), new Point(52, 50), (new Point(28, 60), new Point(17, 69)), (new Point(52, 56), new Point(66, 65)));
-            DrawHead(g, head, -6);
-            return;
+            Draw(g, art["tail"], Tail(0, 0));
+            Draw(g, art["leg_back_far"], new(jump ? 42 : 12 + flail, 0, -1));
+            Draw(g, art["leg_front_far"], new(jump ? -52 : -34 - flail, -2, -1));
+            Draw(g, art["torso"], Place.Rest);
+            Draw(g, art["leg_back_near"], new(jump ? 50 : 30 - flail, 1, -1));
+            Draw(g, art["leg_front_near"], new(jump ? -42 : -14 + flail, 1, -1));
         }
-        var flail = Math.Sin(_time * 16) * 2.5;
-        DrawTail(g, 23, 56);
-        DrawLeg(g, new Point(36, 62), new Point(33 - flail, 73), far: true);
-        DrawLeg(g, new Point(58, 61), new Point(70 + flail, 70), far: true);
-        DrawTrunk(g, new Point(28, 58), new Point(53, 58), (new Point(28, 62), new Point(19 + flail, 72)), (new Point(51, 62), new Point(60 - flail, 73)));
-        DrawHead(g, head, 5);
+        return DrawHead(g, art, jump ? new(-5, -2, -5) : new(5, -2, 0));
     }
 
     /// <summary>집어 들면 몸이 아래로 축 늘어져 머리를 중심으로 흔들린다.</summary>
-    private void Dangle(DrawingContext g, Point head)
+    private Point Dangle(DrawingContext g, PetArt art)
     {
-        var kick = Math.Sin(_time * 14) * 1.8;
-        using (g.PushTransform(Turn(Math.Sin(_time * 7) * 6, new Point(48, 20))))
+        var kick = Math.Sin(_time * 14) * 6;
+        const double center = 48;
+        using (g.PushTransform(Around(new Point(center, 8), Math.Sin(_time * 7) * 5)))
         {
-            var tail = IsCat ? Curve(new Point(41, 68), new Point(33, 74), new Point(36 + kick, 82), new Point(29 + kick, 88))
-                : Curve(new Point(40, 68), new Point(34, 71), new Point(30 + kick, 74), new Point(30 + kick, 81));
-            Join(g, IsCat ? Fur : Look.Mark, new Part(tail, 5.4));
-            Join(g, Fur, Bar(new Point(48, 50), new Point(48, 66), BodyWidth),
-                Bar(new Point(43, 70), new Point(42 + kick, 83), LegWidth), Bar(new Point(53, 70), new Point(54 + kick, 83), LegWidth));
-            DrawPaw(g, 41.5 + kick, 84.5);
-            DrawPaw(g, 54.5 + kick, 84.5);
+            Draw(g, art["tail"], new(-104 + kick, center - 30, 19, 0.8, 0.8));
+            Draw(g, art["torso"], new(-90, center - 39.5, 5, 0.68, 0.85));
+            // 정면이라 가까운 쪽 다리를 좌우로 뒤집어 쓴다.
             foreach (var side in new[] { -1, 1 })
             {
-                Join(g, Fur, Bar(new Point(48 + side * 8, 54), new Point(48 + side * 15, 64 + side * kick), LegWidth));
-                DrawPaw(g, 48 + side * 15.5, 64.6 + side * kick);
+                Draw(g, art["leg_back_near"], new(-side * 6 + kick, center + side * 6.5 - 22, 15, side * 0.8, 0.8));
+                Draw(g, art["leg_front_near"], new(-side * 38 + kick, center + side * 11 - 53, 0, side * 0.75, 0.75));
             }
-            DrawHead(g, head, 0);
+            return DrawHead(g, art, new(0, center - 61, 1));
         }
     }
 
     /// <summary>바닥에 엉덩이를 붙이고 앞다리를 세운다.</summary>
-    private void SitUp(DrawingContext g, Point head)
+    private Point SitUp(DrawingContext g, PetArt art)
     {
-        var sway = TailSway();
-        var tail = IsCat ? Curve(new Point(28, 71), new Point(10, 78), new Point(6, 66), new Point(13 + (Droops ? -4 : sway), Droops ? 70 : 58))
-            : Curve(new Point(27, 68), new Point(19, 68), new Point(14, 65), new Point(13 + (Droops ? -2 : sway), Droops ? 72 : 57));
-        Join(g, IsCat ? Fur : Look.Mark, new Part(tail, 5.4));
-        DrawLeg(g, new Point(57, 60), new Point(59, 73), far: true);
-        Join(g, Fur, Bar(new Point(38, 64), new Point(50, 54), 20), Dot(35, 65, 12, 11.5), Bar(new Point(51, 60), new Point(52, 73), LegWidth));
-        DrawPaw(g, 43, 75.4);
-        DrawPaw(g, 53.5, 75);
-        g.DrawGeometry(null, Look.Fold, Curve(new Point(41, 59), new Point(45, 62.3), new Point(46, 66), new Point(44, 70)));
-        if (IsCat)
-        {
-            g.DrawLine(Look.Stripe, new Point(27, 59.5), new Point(31, 62.5));
-            g.DrawLine(Look.Stripe, new Point(24.8, 65.5), new Point(29.8, 66.5));
-        }
-        else g.DrawEllipse(Look.Mark, null, new Point(31, 62), 5, 4.6);
-        DrawHead(g, head, 0);
+        Draw(g, art["tail"], Tail(-24, 14, 2));
+        Draw(g, art["leg_front_far"], new(0, -3, 0));
+        Draw(g, art["torso"], new(-32, 1, 1, 0.86, 1));
+        Draw(g, art["leg_front_near"], new(0, 3, 0));
+        Draw(g, art["leg_back_near"], new(0, 9, 9, 1.25, 0.55));
+        return DrawHead(g, art, new(0, -3, -2 + Breath() * 0.4));
     }
 
     /// <summary>창 가장자리에서는 엎드려 앞발과 꼬리를 아래로 늘어뜨린다.</summary>
-    private void LieOnEdge(DrawingContext g, Point head)
+    private Point LieOnEdge(DrawingContext g, PetArt art)
     {
-        var sway = _mood == PetMood.Tired ? 0 : Math.Sin(_time * 2.4) * 2;
-        var tail = IsCat ? Curve(new Point(22, 68), new Point(10, 68), new Point(14 + sway, 85), new Point(8 + sway, 90))
-            : Curve(new Point(22, 67), new Point(15, 69), new Point(11 + sway, 74), new Point(11 + sway, 87));
-        Join(g, IsCat ? Fur : Look.Mark, new Part(tail, 5.4));
-        Join(g, Fur, Bar(new Point(30, 66.5), new Point(54, 66.5), 19), Dot(29, 67, 11, 10));
-        DrawPaw(g, 38, 75.4);
-        DrawCoatMark(g, 25, 59);
-        DrawLeg(g, new Point(66, 72), new Point(67 - sway * 0.7, 87), far: true);
-        DrawLeg(g, new Point(57, 72), new Point(57 + sway * 0.7, 88.5), far: false);
-        DrawHead(g, head, 0);
+        var sway = _mood == PetMood.Tired ? 0 : Math.Sin(_time * 2.4) * 5;
+        Draw(g, art["tail"], new(-128 + sway, 0, 10, 0.9, 0.9));
+        Draw(g, art["torso"], new(0, 0, 8));
+        Draw(g, art["leg_back_near"], new(0, 5, 10, 1.2, 0.5));
+        Draw(g, art["leg_front_far"], new(-sway, 0, 13));
+        Draw(g, art["leg_front_near"], new(sway, 0, 14));
+        return DrawHead(g, art, new(0, 0, 14 + Breath() * 0.4));
     }
 
-    /// <summary>배를 깔고 머리를 내린 채 꼬리로 몸을 감는다.</summary>
-    private void CurlUp(DrawingContext g, Point head, double breath)
+    /// <summary>배를 깔고 머리를 내린다. 고양이는 꼬리로 몸을 감는다.</summary>
+    private Point CurlUp(DrawingContext g, PetArt art)
     {
-        Join(g, Fur, Dot(39, 65 - breath * 0.4, 25, 12.4 + breath * 0.4));
-        DrawCoatMark(g, 26, 56.5 - breath * 0.6);
-        DrawHead(g, head, 0);
-        var tail = IsCat ? Curve(new Point(16, 69), new Point(19, 79), new Point(32, 76), new Point(41, 74.8))
-            : Curve(new Point(16, 68), new Point(18, 73.3), new Point(22.7, 75.5), new Point(30, 74.8));
-        Join(g, IsCat ? Fur : Look.Mark, new Part(tail, 5.4));
+        var breath = Breath() * 0.5;
+        if (!IsCat) Draw(g, art["tail"], new(-70, -1, 14, 0.8, 0.8));
+        Draw(g, art["torso"], new(0, 0, 8.5 - breath, 1, 1 + breath * 0.03));
+        var head = DrawHead(g, art, new(0, 0, 20 + breath));
+        if (IsCat) Draw(g, art["tail"], new(115, 0, 18, 0.9, 0.9));
+        return head;
     }
 
-    // ── 부분 ────────────────────────────────────────────────────────────────────────
+    // ── 부위 ────────────────────────────────────────────────────────────────────────
 
-    /// <summary>몸통과 가까운 쪽 두 다리(한 덩어리), 그 위의 발과 무늬.</summary>
-    private void DrawTrunk(DrawingContext g, Point rump, Point chest, (Point Hip, Point Foot) hind, (Point Hip, Point Foot) fore)
+    private double Breath() => Math.Sin(_time * (_action == PetAction.Sleep ? 1.6 : 3));
+
+    /// <summary>고양이는 천천히, 강아지는 빠르게 흔든다. 지치면 늘어뜨린 채 흔들지 않는다.</summary>
+    private Place Tail(double turn, double y, double x = 0) => Droops
+        ? new(-118, x, y + 2, 0.8, 0.8)
+        : new(turn + (IsCat ? Math.Sin(_time * 2.4) * 6 : Math.Sin(_time * (_action is PetAction.Happy or PetAction.Eat ? 24 : 11)) * 9), x, y);
+
+    private void Draw(DrawingContext g, PetArt.Part part, Place at) => Draw(g, part, at, part.Shapes);
+
+    private void Draw(DrawingContext g, PetArt.Part part, Place at, IEnumerable<PetArt.Shape> shapes)
     {
-        Join(g, Fur, Bar(rump, chest, BodyWidth), Bar(hind.Hip, hind.Foot, LegWidth), Bar(fore.Hip, fore.Foot, LegWidth));
-        DrawPaw(g, hind.Foot.X + 1.3, hind.Foot.Y + 0.6);
-        DrawPaw(g, fore.Foot.X + 1.3, fore.Foot.Y + 0.6);
-        DrawCoatMark(g, rump.X - 1, rump.Y - BodyWidth / 2 + 1.6);
+        var (x, y) = part.Pivot;
+        var scaled = at.ScaleX != 1 || at.ScaleY != 1;
+        using (g.PushTransform(Around(part.Pivot, at.Turn) * Matrix.CreateTranslation(at.X, at.Y)))
+            foreach (var shape in shapes)
+            {
+                var geometry = shape.Geometry;
+                if (scaled)   // 모양만 줄이고 선 굵기는 그대로 둔다
+                {
+                    geometry = geometry.Clone();
+                    geometry.Transform = new MatrixTransform(Matrix.CreateTranslation(-x, -y) * Matrix.CreateScale(at.ScaleX, at.ScaleY) * Matrix.CreateTranslation(x, y));
+                }
+                var (fill, pen) = shape.Paint(_mood);
+                g.DrawGeometry(fill, pen, geometry);
+            }
     }
 
-    private void DrawLeg(DrawingContext g, Point hip, Point foot, bool far)
+    private Point DrawHead(DrawingContext g, PetArt art, Place at)
     {
-        Join(g, far ? Look.Mark : Fur, Bar(hip, foot, LegWidth));
-        DrawPaw(g, foot.X + 1.3, foot.Y + 0.6);
+        var head = art["head"];
+        var place = Around(head.Pivot, at.Turn) * Matrix.CreateTranslation(at.X, at.Y);
+        using (g.PushTransform(place))
+            foreach (var part in art.HeadParts)
+                if (part != head) Draw(g, part, new(EarTurn(part.Id == "ear_left" ? -1 : 1)));
+                else
+                {
+                    Draw(g, head, Place.Rest, head.Shapes.Where(s => s.Group is not ("eyes" or "mouth")));
+                    DrawEyes(g, art);
+                    DrawMouth(g, art);
+                }
+        return head.Pivot.Transform(place);
     }
 
-    private void DrawPaw(DrawingContext g, double x, double y) => Join(g, Paw, Dot(x, y, 4.2, 2.5));
-
-    /// <summary>등의 무늬: 고양이는 줄 둘, 강아지는 얼룩 하나.</summary>
-    private void DrawCoatMark(DrawingContext g, double x, double y)
-    {
-        if (!IsCat) { g.DrawEllipse(Look.Mark, null, new Point(x + 3, y + 3), 6, 4); return; }
-        g.DrawLine(Look.Stripe, new Point(x, y), new Point(x - 1, y + 6));
-        g.DrawLine(Look.Stripe, new Point(x + 6, y - 0.3), new Point(x + 5.6, y + 5.7));
-    }
-
-    /// <summary>고양이는 천천히, 강아지는 빠르게 흔든다. 지치거나 자면 흔들지 않는다.</summary>
-    private double TailSway() => Droops ? 0 : IsCat ? Math.Sin(_time * 2.4) * 3 : Math.Sin(_time * (_action is PetAction.Happy or PetAction.Eat ? 24 : 11)) * 3;
-
-    /// <summary>선 자세의 꼬리: 위로 세우고, 지치면 늘어뜨린다.</summary>
-    private void DrawTail(DrawingContext g, double x, double y)
-    {
-        var sway = TailSway();
-        var tail = (IsCat, Droops) switch
+    /// <summary>귀의 기울기(side: 왼쪽 -1, 오른쪽 1). 고양이는 가끔 쫑긋하고, 강아지는 뛸 때 펄럭인다.</summary>
+    private double EarTurn(int side) => IsCat
+        ? side * (_mood == PetMood.Tired ? 16 : _action is PetAction.Fall or PetAction.Held ? 9 : side == 1 && _time % 5.1 < 0.2 ? 6 : 0)
+        : -side * _action switch
         {
-            (true, false) => Curve(new Point(x, y), new Point(x - 14, y), new Point(x - 5 + sway, y - 16), new Point(x - 14 + sway, y - 25)),
-            (true, true) => Curve(new Point(x, y), new Point(x - 11, y + 1), new Point(x - 8, y + 12), new Point(x - 15, y + 15)),
-            (false, false) => Curve(new Point(x, y), new Point(x - 7, y - 3), new Point(x - 11, y - 8), new Point(x - 11 + sway, y - 16)),
-            (false, true) => Curve(new Point(x, y), new Point(x - 6, y + 1), new Point(x - 9, y + 6), new Point(x - 10, y + 13)),
+            PetAction.Fall or PetAction.Jump => 34 + Math.Sin(_time * 18) * 8,
+            PetAction.Walk or PetAction.Happy => Math.Abs(Math.Sin(_time * 10)) * 12,
+            _ => 0,
         };
-        Join(g, IsCat ? Fur : Look.Mark, new Part(tail, 5.4));
-    }
 
-    private void DrawHead(DrawingContext g, Point at, double tilt)
+    private void DrawEyes(DrawingContext g, PetArt art)
     {
-        var (x, y) = at;
-        using (g.PushTransform(Turn(tilt, at)))
+        var line = Round(art.Ink, 2.4);
+        var closed = _action == PetAction.Sleep || _time % 3.7 < 0.13;
+        if (_action == PetAction.Happy || closed)
         {
-            if (IsCat) DrawCatEars(g, x + 3, y - HeadY);
-            g.DrawEllipse(Fur, Look.Line, at, HeadX, HeadY);
-            if (IsCat)
-            {
-                for (var i = -1; i <= 1; i++)
-                    g.DrawLine(Look.Stripe, new Point(x + 5 + i * 4.6, y - HeadY + (i == 0 ? 2.5 : 3)), new Point(x + 5 + i * 4.2, y - HeadY + (i == 0 ? 8 : 6.5)));
-                g.DrawEllipse(Look.Shine, null, new Point(x - 11, y - HeadY * 0.5), 5, 2.6);
-            }
-            else
-            {
-                g.DrawEllipse(Look.Mark, null, new Point(x + 12.5, y - 3.5), 6.5, 7.5);   // 눈가의 얼룩
-                DrawDogEars(g, x + 3, y - HeadY);
-            }
-            DrawFace(g, x + 5, y);
+            foreach (var eye in art.Eyes)
+                if (_action == PetAction.Happy) Arc(g, line, eye.X, eye.Y + 1.5, 4.4, -6); else Arc(g, line, eye.X, eye.Y, 4.4, 4);
+            return;
+        }
+        var wide = _action is PetAction.Fall or PetAction.Held or PetAction.Eat ? 1.15 : 1;
+        var shapes = art["head"].Shapes.Where(s => s.Group == "eyes").ToArray();
+        for (var i = 0; i < shapes.Length; i++)
+        {
+            var (x, y) = art.Eyes[i / 2];
+            using (g.PushTransform(Matrix.CreateTranslation(-x, -y) * Matrix.CreateScale(wide, _mood == PetMood.Tired ? wide * 0.55 : wide) * Matrix.CreateTranslation(x, y)))
+                g.DrawGeometry(shapes[i].Paint(_mood).Fill, null, shapes[i].Geometry);
         }
     }
 
-    private static Matrix Turn(double degrees, Point around) =>
-        Matrix.CreateTranslation(-around.X, -around.Y) * Matrix.CreateRotation(degrees * Math.PI / 180) * Matrix.CreateTranslation(around.X, around.Y);
-
-    private static StreamGeometry Curve(Point from, Point c1, Point c2, Point to)
+    private void DrawMouth(DrawingContext g, PetArt art)
     {
-        var curve = new StreamGeometry();
-        using var c = curve.Open();
-        c.BeginFigure(from, false);
-        c.CubicBezierTo(c1, c2, to);
-        c.EndFigure(false);
-        return curve;
+        var (x, y) = art.Mouth;
+        if (_action == PetAction.Eat)
+        {
+            var open = 5.2 + Math.Sin(_time * 6);
+            g.DrawEllipse(Mouth, Round(art.Ink, 2), new Point(x, y + 2), 5.6, open);
+            g.DrawEllipse(Tongue, null, new Point(x, y + 2 + open * 0.5), 3.3, open * 0.4);
+        }
+        else if (_action is PetAction.Fall or PetAction.Held || (_mood == PetMood.Hot && _action is not (PetAction.Happy or PetAction.Sleep)))
+            g.DrawEllipse(Mouth, Round(art.Ink, 1.2), new Point(x, y + 1), 3, 3.6);
+        else if (_action == PetAction.Sleep || _mood == PetMood.Tired) Arc(g, Round(art.Ink, 1.9), x, y + (_mood == PetMood.Tired ? 2 : 0), 3.6, _mood == PetMood.Tired ? -2.5 : 3);
+        else Draw(g, art["head"], Place.Rest, art["head"].Shapes.Where(s => s.Group == "mouth"));
     }
+
+    private static Matrix Around(Point pivot, double degrees) =>
+        Matrix.CreateTranslation(-pivot.X, -pivot.Y) * Matrix.CreateRotation(degrees * Math.PI / 180) * Matrix.CreateTranslation(pivot.X, pivot.Y);
 }

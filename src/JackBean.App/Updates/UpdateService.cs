@@ -74,10 +74,13 @@ sealed class UpdateService
                 var result = await _client.CheckAutomaticallyAsync(_policy);
                 await WaitUntilIdleAsync();
                 if (result is null) return;
-                await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(async () =>
+                // 알릴 창이 없으면(펫·독을 숨겨 두었다) 나타날 때까지 기다린다 — 오늘은 이미 확인한 것으로 적혀서 그냥 넘기면 내일까지 모른다.
+                while (!await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(async () =>
                 {
-                    if (_owner() is { } owner) await PresentAsync(owner, result, manual: false);
-                });
+                    if (_owner() is not { } owner) return false;
+                    await PresentAsync(owner, result, manual: false);
+                    return true;
+                })) await Task.Delay(TimeSpan.FromSeconds(5));
             }
             catch (Exception)
             {
@@ -113,7 +116,7 @@ sealed class UpdateService
                 if (manual) await Message(owner, s.UpdateCheckFailedTitle, UpdateText.ErrorMessage(failed.Error.Kind));
                 break;
             case UpdateCheckResult.Unavailable unavailable:
-                await ShowUnavailableAsync(owner, unavailable);
+                await ShowUnavailableAsync(owner, unavailable, manual);
                 break;
             case UpdateCheckResult.Available available:
                 Available = true;
@@ -123,7 +126,7 @@ sealed class UpdateService
                 // 나중에 = 1, 건너뛰기 = 0, 지금 = 2. 창을 그냥 닫으면 "나중에".
                 var choice = await MessageDialog.ShowAsync(owner, s.UpdateAvailableTitle, body,
                     [s.UpdateSkipVersion, s.UpdateLater, s.UpdateNow], 2, 1,
-                    notesUrl is null ? null : (s.UpdateViewReleaseNotes, () => OpenUrl(notesUrl)));
+                    notesUrl is null ? null : (s.UpdateViewReleaseNotes, () => OpenUrl(notesUrl)), activate: manual);
                 if (choice == 0) _policy.Skip(info.LatestVersion);
                 else if (choice == 2)
                 {
@@ -150,14 +153,14 @@ sealed class UpdateService
         info.ReleaseUrl ?? (info.Tag.Length > 0 ? new Uri($"{AppIdentity.RepositoryUrl}/releases/tag/{Uri.EscapeDataString(info.Tag)}") : null);
 
     /// <summary>새 버전은 있지만 앱이 자동 설치할 수 없는 경우(체크섬 없음, 이 OS용 파일 없음).</summary>
-    async Task ShowUnavailableAsync(Window owner, UpdateCheckResult.Unavailable unavailable)
+    async Task ShowUnavailableAsync(Window owner, UpdateCheckResult.Unavailable unavailable, bool manual)
     {
         var s = Strings.Current;
         var buttons = unavailable.ReleaseUrl is null
             ? new[] { s.UpdateSkipVersion, s.AboutClose }
             : [s.UpdateSkipVersion, s.AboutClose, s.UpdateOpenReleasePage];
         var choice = await MessageDialog.ShowAsync(owner, s.UpdateUnavailableTitle, s.UpdateUnavailableBody(unavailable.LatestVersion),
-            buttons, buttons.Length - 1, 1);
+            buttons, buttons.Length - 1, 1, activate: manual);
         if (choice == 0) _policy.Skip(unavailable.LatestVersion);
         else if (choice == 2 && unavailable.ReleaseUrl is { } url) OpenUrl(url);
     }

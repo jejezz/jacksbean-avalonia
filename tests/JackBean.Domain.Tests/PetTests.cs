@@ -140,6 +140,8 @@ public class PetTests
     [InlineData(PetKind.Bean)]
     [InlineData(PetKind.Cat)]
     [InlineData(PetKind.Dog)]
+    [InlineData(PetKind.Bicolor)]
+    [InlineData(PetKind.Poodle)]
     public void 가만히_있기면_공중이어도_그_자리에서_앉았다_섰다만_한다(PetKind kind)
     {
         var pet = new PetBrain(new Random(2)) { Kind = kind };
@@ -231,6 +233,8 @@ public class PetTests
     [InlineData(PetKind.Bean)]
     [InlineData(PetKind.Cat)]
     [InlineData(PetKind.Dog)]
+    [InlineData(PetKind.Bicolor)]
+    [InlineData(PetKind.Poodle)]
     public void 성격의_확률은_합쳐서_1_을_넘지_않는다(PetKind kind)
     {
         var n = PetNature.Of(kind);

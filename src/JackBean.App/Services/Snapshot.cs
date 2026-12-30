@@ -131,7 +131,7 @@ static class Snapshot
         await Task.Delay(2500);
         Note("roaming");
         Save(companion.Anchor, Path.Combine(dir, "pet-PetWindow.png"));
-        foreach (var kind in new[] { Domain.Pet.PetKind.Cat, Domain.Pet.PetKind.Dog })   // 같은 창이 그 자리에서 바뀐다
+        foreach (var kind in Enum.GetValues<Domain.Pet.PetKind>().Where(k => k != Domain.Pet.PetKind.Bean))   // 같은 창이 그 자리에서 바뀐다
         {
             App.Settings.Update(x => x with { PetKind = kind });
             await Task.Delay(400);

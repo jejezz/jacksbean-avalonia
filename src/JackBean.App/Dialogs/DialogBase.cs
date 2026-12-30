@@ -8,7 +8,7 @@ namespace JackBean.App.Dialogs;
 /// 소유 창 가운데에 열리고, 앱이 직접 그린 둥근 테두리(<c>Border.dialogframe</c>)를 가진다. 제목은 본문 첫 줄이 맡는다
 /// (<see cref="Window.Title"/> 은 접근성·Alt+Tab 용으로만 둔다). 내용 크기에 맞춰 열리고 크기를 바꿀 수 없다.
 /// 사용자가 창을 닫으면(Esc) <see cref="Dismissed"/>가 불리고, 상태가 바뀌어서 프로그램이 닫으면 불리지 않는다.
-/// 서브클래스는 <c>Content</c> 에 본문만 넣는다 — 테두리는 여기서 감싼다.
+/// 서브클래스는 <c>MaxWidth</c> 를 꼭 정하고(없으면 내용을 재기 전의 너비로 자리를 잡아 소유 창 가운데에서 벗어난다) <c>Content</c> 에 본문만 넣는다 — 테두리는 여기서 감싼다.
 /// </summary>
 public abstract class DialogBase : Window
 {
@@ -40,6 +40,16 @@ public abstract class DialogBase : Window
     {
         _closedByState = true;
         Close();
+    }
+
+    /// <summary>
+    /// 펫·독은 "항상 위" 창이라 거기 딸린 대화상자도 OS 가 항상 위로 올리지만, 그 대화상자가 여는 대화상자는 따라 올라가지 않아 뒤에 깔린다.
+    /// 그래서 소유 창을 따라 맞춘다. 반드시 띄우기 <b>전에</b> 정한다 — 뜬 뒤에 바꾸면 다른 앱이 앞에 있을 때 여전히 뒤에 깔린다.
+    /// </summary>
+    public new Task ShowDialog(Window owner)
+    {
+        if (owner.Topmost) Topmost = true;
+        return base.ShowDialog(owner);
     }
 
     protected override void OnClosed(EventArgs e)

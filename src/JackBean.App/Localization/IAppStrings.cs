@@ -209,7 +209,9 @@ public interface IAppStrings
     string SettingsPetNote { get; }
     string PetBean { get; }
     string PetCat { get; }
+    string PetBicolor { get; }
     string PetDog { get; }
+    string PetPoodle { get; }
     string PetMenuChange { get; }
     string PetMenuPin { get; }
     /// <summary>가만히 있는 시간(분). 0 은 계속.</summary>

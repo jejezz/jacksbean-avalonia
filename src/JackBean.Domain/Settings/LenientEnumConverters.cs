@@ -36,7 +36,7 @@ public sealed class ThemeModeConverter() : LenientEnumConverter<ThemeMode>(
     ("system", ThemeMode.System), ("light", ThemeMode.Light), ("dark", ThemeMode.Dark));
 
 public sealed class PetKindConverter() : LenientEnumConverter<PetKind>(
-    ("bean", PetKind.Bean), ("cat", PetKind.Cat), ("dog", PetKind.Dog));
+    ("bean", PetKind.Bean), ("cat", PetKind.Cat), ("bicolor", PetKind.Bicolor), ("dog", PetKind.Dog), ("poodle", PetKind.Poodle));
 
 public sealed class ColorPaletteConverter() : LenientEnumConverter<ColorPalette>(
     ("saturn", ColorPalette.Saturn), ("teal", ColorPalette.Teal), ("amber", ColorPalette.Amber),

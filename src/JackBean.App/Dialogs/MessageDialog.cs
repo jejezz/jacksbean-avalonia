@@ -14,12 +14,13 @@ public sealed class MessageDialog : DialogBase
 {
     readonly TaskCompletionSource<int> _result = new();
 
-    /// <param name="side">단추 줄 왼쪽 끝의 글자 단추 (예: 릴리스 노트 보기). 눌러도 창은 닫히지 않는다.</param>
+    /// <param name="side">본문 아래의 글자 단추 (예: 릴리스 노트 보기). 눌러도 창은 닫히지 않는다.</param>
+    /// <param name="activate">거짓이면 쓰던 앱의 포커스를 가져가지 않고 뜬다(사용자가 부르지 않은 알림).</param>
     /// <param name="buttons">왼쪽에서 오른쪽 순서. 기본 버튼은 주색이고 처음에 초점을 받는다.</param>
     public static Task<int> ShowAsync(Window owner, string title, string message, string[] buttons, int defaultIndex, int cancelIndex,
-        (string Label, Action Run)? side = null)
+        (string Label, Action Run)? side = null, bool activate = true)
     {
-        var dialog = new MessageDialog(title, message, buttons, defaultIndex, cancelIndex, side);
+        var dialog = new MessageDialog(title, message, buttons, defaultIndex, cancelIndex, side) { ShowActivated = activate };
         _ = dialog.ShowDialog(owner);
         return dialog._result.Task;
     }
@@ -40,7 +41,8 @@ public sealed class MessageDialog : DialogBase
         heading.Bind(TextBlock.FontSizeProperty, this.GetResourceObservable("FsTitle"));
         var body = new TextBlock { Text = message, TextWrapping = Avalonia.Media.TextWrapping.Wrap };
 
-        var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Spacing = 8 };
+        // 너비가 440 으로 정해져 있어 한 줄에 안 들어가면(글자 크기·언어) 다음 줄로 넘긴다 — 잘리지 않게.
+        var row = new WrapPanel { ItemsAlignment = WrapPanelItemsAlignment.End, ItemSpacing = 8, LineSpacing = 4, Margin = new Thickness(0, 12, 0, 0) };
         Button? focus = null;
         for (var i = 0; i < buttons.Length; i++)
         {
@@ -56,17 +58,17 @@ public sealed class MessageDialog : DialogBase
             row.Children.Add(button);
         }
 
-        var footer = new DockPanel { Margin = new Thickness(0, 12, 0, 0) };
+        var panel = new StackPanel { Margin = new Thickness(24), Spacing = 8, Children = { heading, body } };
         if (side is { } extra)
         {
-            var sideButton = new Button { Content = extra.Label, Margin = new Thickness(0, 0, 16, 0) };
+            // 본문에 딸린 링크라 단추 줄이 아니라 본문 바로 아래에, 글자가 본문 왼쪽 줄에 맞게 둔다.
+            var sideButton = new Button { Content = extra.Label, Padding = new Thickness(12, 6), Margin = new Thickness(-12, 0, 0, 0) };
             sideButton.Click += (_, _) => extra.Run();
-            DockPanel.SetDock(sideButton, Dock.Left);
-            footer.Children.Add(sideButton);
+            panel.Children.Add(sideButton);
         }
-        footer.Children.Add(row);
+        panel.Children.Add(row);
 
-        Content = new StackPanel { Margin = new Thickness(24), Spacing = 8, Children = { heading, body, footer } };
+        Content = panel;
         Dismissed += () => _result.TrySetResult(cancelIndex);
         KeyDown += (_, e) =>
         {

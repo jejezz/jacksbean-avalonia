@@ -99,7 +99,9 @@ internal sealed class PetWindow : Window
         _change.Header = s.PetMenuChange;
         _kinds[PetKind.Bean].Header = s.PetBean;
         _kinds[PetKind.Cat].Header = s.PetCat;
+        _kinds[PetKind.Bicolor].Header = s.PetBicolor;
         _kinds[PetKind.Dog].Header = s.PetDog;
+        _kinds[PetKind.Poodle].Header = s.PetPoodle;
         _pin.Header = s.PetMenuPin;
         foreach (var (minutes, item) in _pinTimes) item.Header = s.PetPinTime(minutes);
         _roam.Header = s.DockMenuUsePet;

@@ -79,6 +79,7 @@ sealed class UpdateCheckingDialog : DialogBase
     {
         Title = WindowTitle.Of(Strings.Current.UpdateChecking);
         MinWidth = 320;
+        MaxWidth = 320;
         Content = new StackPanel
         {
             Margin = new Thickness(24),

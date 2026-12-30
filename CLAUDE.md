@@ -18,7 +18,7 @@ Flutter 판(`jacksbean-flutter`, 개발 종료)에서 C#/Avalonia(.NET 10)로 �
 ## 창 크롬·단추 정책 (따를 것)
 정책 원문: `snapdock-flutter/docs/WINDOW_CHROME.md`(`D:/01.Work/01.Projects/13.FlutterProject/snapdock-flutter/docs/`). 요약:
 - **사용자가 따로 놓고 쓰는 창이면 OS 창(타이틀바 있음), 지금 하던 일에 딸린 질문·정보면 타이틀바 없는 모달.** 애매하면 모달(A)로 시작한다(부모를 막는가 · 결과가 돌아오는가 · 여러 개 띄우는가 · 다른 앱 뒤로 보냈다 다시 찾는가).
-- 이 앱의 분류: **A** 정보·확인/취소·메시지·텍스트 입력·GitHub 로그인/저장소·업데이트 안내/진행/확인 중 → 전부 `DialogBase`(`WindowDecorations=None`, 작업 표시줄 없음, 소유 창 가운데, 앱이 그린 둥근 테두리 `Border.dialogframe`, 가로 최대 440 내외(GitHub 대화상자는 내용이 많아 520~600), Esc 로 닫기, 제목은 본문 첫 줄 한 곳). 새 대화상자는 `DialogBase` 를 쓰고 `Content` 에 본문만 넣는다.
+- 이 앱의 분류: **A** 정보·확인/취소·메시지·텍스트 입력·GitHub 로그인/저장소·업데이트 안내/진행/확인 중 → 전부 `DialogBase`(`WindowDecorations=None`, 작업 표시줄 없음, 소유 창 가운데, 앱이 그린 둥근 테두리 `Border.dialogframe`, 가로 최대 440 내외(GitHub 대화상자는 내용이 많아 520~600), Esc 로 닫기, 제목은 본문 첫 줄 한 곳). 새 대화상자는 `DialogBase` 를 쓰고 `Content` 에 본문만 넣는다. **`MaxWidth` 를 꼭 정한다**(없으면 가운데에서 벗어나 뜬다). 펫·독(항상 위)에 딸린 대화상자는 `DialogBase.ShowDialog` 가 띄우기 전에 항상 위로 맞춘다 — 안 그러면(뜬 뒤에 맞춰도 다른 앱이 앞에 있으면) 그 위의 대화상자가 뒤에 깔린다.
   **B** 설정·앱 편집·규칙 편집·텍스트 에디터·PDF/이미지/오디오/비디오/압축/VS Code 프로필 도구 창(부모를 막지 않고 따로 쓴다 — OS 타이틀바). **C** 홈 창. **D** 독·스낵바·최근 작업·트레이. **E** 라이선스(원래 부모 전체를 덮는 화면이어야 하나 지금은 B 형태의 별도 창 — 고치려면 정보 대화상자를 거치지 않는 라우트로).
 - **대화상자 위의 대화상자는 한 단계까지.** OS 창 안의 대화상자는 다시 A 규칙(창 안의 창 안의 OS 창을 만들지 않는다).
 - **단추(`App.axaml` 한 곳에서만 정의)**: 기본 `Button` = 보조 동작, 배경 없는 강조색 글자(회색 칩 금지). `Classes="accent"` = 주 동작, 강조색 채운 알약, 대화상자에 하나, **맨 오른쪽**. `accent danger` = 되돌릴 수 없는 파괴 동작(오류색 채움). `outlined` = 본문 안의 중요한 보조. 글자는 하는 일을 적는다("확인"보다 "저장"·"업데이트"). 단추 모양을 코드에서 따로 정하지 않는다.
@@ -47,11 +47,11 @@ Flutter 판(`jacksbean-flutter`, 개발 종료)에서 C#/Avalonia(.NET 10)로 �
 - 시험은 가짜 서버(`FakeGoogle`, `FakeGitHub`)로 한다. 앱이 다루는 데이터가 바뀌면 공개된 개인정보처리방침(`introduce-public-repos` 의 `content/apps/jacksbean*.json`)도 고친다.
 
 ## 화면 펫 (`pet_enabled`, 기본 켜짐)
-펫(콩·고양이·강아지 중 하나)이 독 대신 화면을 돌아다닌다: 창의 위쪽 가장자리에 앉고(다리를 늘어뜨린다), 창을 옮기면 타고 가고, 닫거나 가리면 떨어진다. 독의 "콩에 놓아 열기"가 더블클릭보다 빠르지 않아 잘 안 쓰게 되어 장난감 쪽으로 바꿨다 — 파일 열기는 그대로 남겼다.
-- **구조**: `Domain/Pet`(순수 — `PetTerrain` 설 수 있는 선, `PetBrain` 움직임, `PetMoods` 기분) → `Services/Pet`(`IDesktopWindows` 창 자리, `SystemVitals` CPU·배터리) → `App/Pet`(`PetWindow` 96 DIP 창을 옮긴다, `PetSprite` 벡터 그림, `Companion` 펫·독 중 하나만 보이게).
+펫(콩·줄무늬 고양이·얼룩 고양이·강아지·푸들 중 하나)이 독 대신 화면을 돌아다닌다: 창의 위쪽 가장자리에 앉고(다리를 늘어뜨린다), 창을 옮기면 타고 가고, 닫거나 가리면 떨어진다. 독의 "콩에 놓아 열기"가 더블클릭보다 빠르지 않아 잘 안 쓰게 되어 장난감 쪽으로 바꿨다 — 파일 열기는 그대로 남겼다.
+- **구조**: `Domain/Pet`(순수 — `PetTerrain` 설 수 있는 선, `PetBrain` 움직임, `PetMoods` 기분) → `Services/Pet`(`IDesktopWindows` 창 자리, `SystemVitals` CPU·배터리) → `App/Pet`(`PetWindow` 96 DIP 창을 옮긴다, `PetSprite` 벡터 그림, `PetArt` 고양이·강아지 원본 SVG, `Companion` 펫·독 중 하나만 보이게).
   화면 전체를 덮는 투명 창은 쓰지 않는다(아래 앱의 클릭을 막는다). 색은 그림 고유의 색이라 테마 리소스를 따르지 않는다(이 앱 한정 예외).
-- **모습**(`pet_kind`: `bean`·`cat`·`dog`, 기본 콩): **한 번에 하나만** 나오고 설정이나 펫 메뉴의 [펫 바꾸기]로 바꾼다(사용자가 정한 것 — v0.5.0 은 여럿이 함께 다니게 했다가 다음 판에서 바꿨다). 창은 그대로 두고 그 자리에서 그림과 평소 성격만 바뀐다(`PetWindow.Become`, `PetNature`: 고양이는 뛰고 자고, 강아지는 빨리 많이 걷는다). 한자리의 독과 트레이 그림은 늘 콩이다.
-  고양이·강아지는 **큰 머리(콩과 같은 23×17 타원)에 몸통·꼬리·네 다리가 따로** 있고(`PetSprite.Animal.cs`, 사용자가 고른 시안 — 머리를 줄이지 않는다) 얼굴·기분 표시는 콩과 함께 쓴다. 좌표는 오른쪽을 볼 때의 것이고 왼쪽은 그림 전체를 뒤집는다(Z 같은 몸 밖 표시는 빼고). 앉기는 바닥에서는 앞다리를 세우고 창 가장자리에서는 엎드려 앞발과 꼬리를 늘어뜨리며, 걸을 때는 먼 쪽 다리도 털색이다. 모양을 바꾸면 `--snapshot` 의 `pet-poses-{bean,cat,dog}.png` 로 모든 자세를 본다. 새 모습은 시안을 먼저 사용자에게 보인다.
+- **모습**(`pet_kind`: `bean`·`cat`(줄무늬)·`bicolor`(얼룩)·`dog`·`poodle`, 기본 콩): **한 번에 하나만** 나오고 설정이나 펫 메뉴의 [펫 바꾸기]로 바꾼다(사용자가 정한 것 — v0.5.0 은 여럿이 함께 다니게 했다가 다음 판에서 바꿨다). 창은 그대로 두고 그 자리에서 그림과 평소 성격만 바뀐다(`PetWindow.Become`, `PetNature`: 고양이는 뛰고 자고, 강아지는 빨리 많이 걷는다). 한자리의 독과 트레이 그림은 늘 콩이다.
+  고양이·강아지는 **사용자가 만든 시안 SVG**(`Assets/Pets/{cat,bicolor,dog,poodle}.svg`, 서 있는 자세 하나)가 원본이다. `PetArt` 가 부위(`id`, 회전 중심 `data-pivot`)별로 읽고 `PetSprite.Animal.cs` 가 부위를 돌리고 옮겨 모든 자세를 만든다 — 생김새는 SVG 만, 움직임은 코드만 고친다. 네 그림의 부위 이름은 같아야 하고, 눈·입은 머리 안의 `eyes`·`mouth` 묶음이다(감기·벌리기는 코드가 그린다). 기분 색은 털색에 섞는다(`PetArt.Tint`). 원본이 창에 꽉 차서 0.88 배로 그린다. 부위를 그대로 둘 때는 `Place.Rest`(`default` 는 크기 0). 왼쪽은 그림 전체를 뒤집는다(Z 같은 몸 밖 표시는 빼고). 모양을 바꾸면 `--snapshot` 의 `pet-poses-{bean,cat,bicolor,dog,poodle}.png` 로 모든 자세를 본다. 새 모습은 시안을 먼저 사용자에게 보인다.
 - **기분**: 배터리 20% 이하(충전 중 아님) → 시들고 주로 잔다 · CPU 70% 이상 → 붉어져 땀 흘리며 뛴다 · 충전 중 → 번개, 자주 뛰어오른다. 꺼지는 값은 다르다(25%·50%).
 - **조작**: 누르기 = 쓰다듬기, 끌기 = 집어 들기(놓으면 던져진다), 두 번 누르기 = 홈 창, 오른쪽 누르기 = 메뉴([독으로 바꾸기] = 한자리의 독으로). **펫일 때는 최근 작업 목록이 없다**(누르기를 쓰다듬기가 쓴다).
 - **제자리에 가만히 있기**(`pet_pinned`, 기본 꺼짐 — 펫 메뉴와 설정 "화면 펫"): 걷기·뛰기·떨어지기만 멈추고 앉았다 섰다(`PetAction.Stand`)·졸기·꼬리·눈 깜박임은 남긴다(`PetBrain.Pin`). 공중이어도 그 자리에 머물고 창을 옮겨도 따라가지 않으며, 끌어다 놓으면 그곳이 새 자리(`pet_position` = 발바닥 좌표, 이 PC 전용)다. 화면 밖이면 보일 때만 안으로 끌어들인다(`PetSpot.Fit` — 저장한 값은 그대로라 모니터를 다시 꽂으면 돌아간다).
@@ -138,7 +138,7 @@ Windows 설치 프로그램(`installer/windows/app.iss`)은 트레이에 숨어 
 - **창 위치**: 홈 창은 `PlacementMath`로 기억·복원(window-placement.md), 새 독립 창은 `WindowPlacementHelper.OpenNear`.
 - **창 제목**: 홈 창(앱 창)은 `Jack’s Bean`, 그 밖의 보조 창·대화상자는 항상 `창 이름 — Jack’s Bean`(`WindowTitle.Of`). 새 창을 만들면 이것으로 제목을 정한다.
 - **단축키**: 설정 ⌘,/Ctrl+, · 정보 F1 · 새로 고침 F5/⌘R · 창 닫기 ⌘W · 대화상자 Esc. macOS 메뉴 막대에 정보·설정·종료.
-- **업데이트**: 형제 앱과 같은 흐름(`Services/Updates` + `App/Updates`). 시작 5초 뒤 하루 1회 자동 확인, 정보 창의 [업데이트 확인]. 서버 주소는 `AppUpdateServer`(`-p:AppUpdateServer=`로 바꿈, 빈 값이면 끔).
+- **업데이트**: 형제 앱과 같은 흐름(`Services/Updates` + `App/Updates`). 시작 5초 뒤 하루 1회 자동 확인(알림은 홈 창, 없으면 펫·독 옆에 포커스를 가져가지 않고 뜨고, 숨겨 두었으면 나타날 때까지 기다린다), 정보 창의 [업데이트 확인]. 서버 주소는 `AppUpdateServer`(`-p:AppUpdateServer=`로 바꿈, 빈 값이면 끔).
 
 ## 빌드·테스트·실행
 ```
@@ -148,7 +148,7 @@ dotnet run --project src/JackBean.App            # --home --settings --about 로
 ./scripts/publish-aot.sh                          # NativeAOT 게시 → publish/aot/JacksBean (의존성을 더할 때마다 확인)
 dotnet src/JackBean.App/bin/Debug/net10.0/JacksBean.dll --snapshot <폴더>   # 모드·색·크기·언어를 바꿔 가며 창을 PNG 로 저장(설정·정책은 매번 새 임시 폴더 — 실제 설정을 건드리지 않는다)
 ```
-테스트 663개(Domain 261 · Services 388 · Data 14). 앱이 실행 중이면 실행 파일이 잠기므로 `dotnet test tests/<프로젝트>`로 개별 실행.
+테스트 667개(Domain 265 · Services 388 · Data 14). 앱이 실행 중이면 실행 파일이 잠기므로 `dotnet test tests/<프로젝트>`로 개별 실행.
 
 ## VS Code 프로필 도구 (`vscode-profile`, Windows 전용·선택)
 Code Profiler(Flutter)를 옮긴 내장 도구. 프로젝트 폴더를 분석해 VS Code 프로필·확장·`.vscode/settings.json` 을 추천하고, 확인을 받아 적용한 뒤 `code --profile` 로 연다.
@@ -164,7 +164,7 @@ Code Profiler(Flutter)를 옮긴 내장 도구. 프로젝트 폴더를 분석해
 - 설정·정보·홈 창은 `--snapshot` PNG 로 라이트/다크/고대비/색 구성/영어/글자 크기를 확인했고(열린 창에 즉시 반영), NativeAOT 게시본이 뜨고 정책 파일을 만드는 것까지 확인했다.
 - **못 본 것**: 실제 파일 드롭·물어보기 목록, 최근 작업 목록의 macOS·Linux 클릭 판정, 독 끌기·위치 기억, 여러 모니터, Windows/Linux, 업데이트 흐름(서버에 이 앱이 아직 없다), 설정 창 좁은 배치(<700).
 - **화면 펫**: macOS 에서 창 가장자리에 앉고 걷고 떨어지는 것(창 좌표로 측정), 놓은 뒤 독 ↔ 펫 전환(`--snapshot` 의 `pet.txt`), NativeAOT 실행을 확인했다. **못 본 것**: 마우스로 집어 던지기·쓰다듬기, Finder 에서 실제로 끌어다 놓기, 여러 모니터, 전체 화면 앱 위, Windows·Linux 전부.
-- **고양이·강아지**: macOS 에서 창 하나가 그 자리에서 콩 → 고양이 → 강아지로 바뀌는 것을 창 좌표(`pet.txt`)로 확인했다. **못 본 것**: 움직이는 모습(정지 그림만), 마우스 조작, 실제 파일 드롭, NativeAOT, Windows·Linux.
+- **고양이·강아지**(시안 SVG 4종): Windows 에서 `--snapshot` 으로 모든 자세·기분과 창 하나가 그 자리에서 바뀌는 것을, NativeAOT 게시본에서 같은 그림이 나오는 것을 확인했다. 그 전 그림은 macOS 에서 창 하나가 그 자리에서 콩 → 고양이 → 강아지로 바뀌는 것을 창 좌표(`pet.txt`)로 확인했다. **못 본 것**: 움직이는 모습(정지 그림만), 마우스 조작, 실제 파일 드롭, macOS·Linux 의 새 그림.
 - **VS Code 프로필 도구에서 못 본 것**: 실제 VS Code 로 처음부터 끝까지(프로필 생성 → 확장 설치 → 열기), 새 프로필 창이 먼저 열린 뒤 설치한 확장이 **재시작 없이 활성화되는지**, 60초 폴링이 느린 PC 에서 충분한지, 독에 폴더를 놓는 경로(규칙 연결), 빠른 경로가 프로필이 사라진 경우 설정 창으로 이어지는 것(시험은 서비스 단위로만 했다).
 
 ## 아직 없는 것

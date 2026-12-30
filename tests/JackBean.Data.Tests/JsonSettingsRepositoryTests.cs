@@ -49,6 +49,11 @@ public class JsonSettingsRepositoryTests : IDisposable
         Repo().Save(new AppSettings { PetKind = PetKind.Cat });
         Assert.Equal(PetKind.Cat, Repo().Load().PetKind);
         Assert.Contains("\"pet_kind\": \"cat\"", File.ReadAllText(File_));
+        foreach (var kind in Enum.GetValues<PetKind>())   // 모든 모습이 저장했다 읽어도 그대로
+        {
+            Repo().Save(new AppSettings { PetKind = kind });
+            Assert.Equal(kind, Repo().Load().PetKind);
+        }
         File.WriteAllText(File_, """{ "pet_cat": true, "pet_dog": true }""");   // v0.5.0 의 키는 무시한다
         Assert.Equal(PetKind.Bean, Repo().Load().PetKind);
         Assert.True(Repo().Load().PetEnabled);
