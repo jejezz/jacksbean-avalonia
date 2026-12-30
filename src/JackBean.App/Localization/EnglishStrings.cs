@@ -209,8 +209,10 @@ public sealed class EnglishStrings : IAppStrings
     public string SettingsPetToggle => "Keep a pet on the screen";
     public string SettingsPetNote => "It sits on the edges of open windows, runs and sweats when the CPU is busy, and naps when the battery is low. With Stay put on, it only sits and stands where it is, and stays wherever you drag it, until the time you choose runs out. Turn the pet off to keep the bean in one place as a dock. Dropping files works either way.";
     public string PetBean => "Bean";
-    public string PetCat => "Cat";
-    public string PetDog => "Dog";
+    public string PetCat => "Tabby cat";
+    public string PetBicolor => "Bicolor cat";
+    public string PetDog => "Puppy";
+    public string PetPoodle => "Poodle";
     public string PetMenuChange => "Change Pet";
     public string PetMenuPin => "Stay Put";
     public string PetPinTime(int minutes) => minutes == 0 ? "Always" : minutes == 60 ? "1 hour" : minutes % 60 == 0 ? $"{minutes / 60} hours" : $"{minutes} min";

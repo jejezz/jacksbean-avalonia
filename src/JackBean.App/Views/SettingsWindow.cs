@@ -440,7 +440,7 @@ public sealed class SettingsWindow : Window
         _refreshers.Add(() => pet.IsChecked = App.Settings.Value.PetEnabled);   // 펫·독 메뉴에서 바꿔도 따라간다
         page.Children.Add(pet);
         var kinds = Segmented(
-            [(s.PetBean, PetKind.Bean), (s.PetCat, PetKind.Cat), (s.PetDog, PetKind.Dog)],
+            [(s.PetBean, PetKind.Bean), (s.PetCat, PetKind.Cat), (s.PetBicolor, PetKind.Bicolor), (s.PetDog, PetKind.Dog), (s.PetPoodle, PetKind.Poodle)],
             () => App.Settings.Value.PetKind,
             v => App.Settings.Update(x => x with { PetKind = v }));
         kinds.IsEnabled = App.Settings.Value.PetEnabled;

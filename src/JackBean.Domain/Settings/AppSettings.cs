@@ -113,7 +113,7 @@ public sealed record AppSettings
     [JsonPropertyName("pet_enabled")]
     public bool PetEnabled { get; set; } = true;   // init 이 아니다 — 아래 설명
 
-    /// <summary>화면 펫의 모습(콩·고양이·강아지 가운데 하나, 기본 콩). 한자리의 독은 늘 콩이다.</summary>
+    /// <summary>화면 펫의 모습(콩·줄무늬 고양이·얼룩 고양이·강아지·푸들 가운데 하나, 기본 콩). 한자리의 독은 늘 콩이다.</summary>
     [JsonPropertyName("pet_kind")]
     [JsonConverter(typeof(PetKindConverter))]
     public PetKind PetKind { get; init; }

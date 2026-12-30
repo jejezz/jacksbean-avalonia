@@ -209,8 +209,10 @@ public sealed class KoreanStrings : IAppStrings
     public string SettingsPetToggle => "화면에 펫 두기";
     public string SettingsPetNote => "열린 창의 가장자리에 앉고, CPU 가 바쁘면 땀 흘리며 뛰고, 배터리가 적으면 잡니다. 가만히 있기를 켜면 지금 자리에서 앉았다 섰다만 하고, 끌어다 놓은 곳에 그대로 머뭅니다. 정한 시간이 지나면 다시 돌아다닙니다. 펫을 끄면 콩이 한자리에 떠 있는 독으로 돌아갑니다. 파일을 놓아 여는 것은 어느 쪽이든 됩니다.";
     public string PetBean => "콩";
-    public string PetCat => "고양이";
+    public string PetCat => "줄무늬 고양이";
+    public string PetBicolor => "얼룩 고양이";
     public string PetDog => "강아지";
+    public string PetPoodle => "푸들";
     public string PetMenuChange => "펫 바꾸기";
     public string PetMenuPin => "제자리에 가만히 있기";
     public string PetPinTime(int minutes) => minutes == 0 ? "계속" : minutes % 60 == 0 ? $"{minutes / 60}시간" : $"{minutes}분";
