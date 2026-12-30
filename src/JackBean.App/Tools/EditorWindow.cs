@@ -66,6 +66,7 @@ internal sealed class EditorWindow : Window
 
     public EditorWindow(string path)
     {
+        Platform.TitleBarStyle.Attach(this, "AppSurface", hideTitle: true);
         EnsureStyles();
         _path = path;
         Width = 1000;

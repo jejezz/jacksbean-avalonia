@@ -27,6 +27,7 @@ internal static class WebFileWindow
             MinHeight = 240,
             WindowStartupLocation = WindowStartupLocation.CenterScreen,
         };
+        Platform.TitleBarStyle.Attach(window, hint is null ? "AppBg" : "AppSurface");
         try
         {
             var web = new NativeWebView();

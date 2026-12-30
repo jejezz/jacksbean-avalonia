@@ -32,6 +32,7 @@ internal sealed class CodeProfileWindow : Window
 
     public CodeProfileWindow(CodeProfileFlow flow)
     {
+        Platform.TitleBarStyle.Attach(this, "AppBg");
         _flow = flow;
         var s = Strings.Current;
         Title = WindowTitle.Of(s.CodeToolName);

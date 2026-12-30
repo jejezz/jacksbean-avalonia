@@ -25,6 +25,7 @@ public sealed class ImageViewerTool : IBuiltInTool
             MinHeight = 160,
             WindowStartupLocation = WindowStartupLocation.CenterScreen,
         };
+        Platform.TitleBarStyle.Attach(window, "AppBg");
         try
         {
             var bitmap = new Bitmap(path);
