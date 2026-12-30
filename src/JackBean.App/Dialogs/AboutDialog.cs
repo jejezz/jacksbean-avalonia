@@ -82,7 +82,7 @@ public sealed class AboutDialog : DialogBase
             };
         }
         // WINDOW_CHROME.md §5·§7: 보조(글자 단추) 왼쪽 → 주 동작(닫기) 맨 오른쪽, 한 줄. 440 안에 들어가게 글자 단추는 좌우 여백을 줄인다.
-        var left = new StackPanel { Orientation = Orientation.Horizontal };
+        var left = new WrapPanel();   // 큰 글자·긴 언어에서는 다음 줄로 — 닫기와 겹치지 않게
         foreach (var b in new[] { licenses, repo, update }.OfType<Button>())
         {
             b.Padding = new Thickness(12, 6);
