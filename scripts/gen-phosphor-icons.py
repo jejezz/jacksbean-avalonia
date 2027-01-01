@@ -35,6 +35,8 @@ ICONS = {
     "copy": ("copy", "duotone"),
     "check": ("check", "duotone"),
     "x": ("x", "duotone"),
+    # 펫 위의 새 버전 말풍선
+    "download": ("download-simple", "duotone"),
     # 빈 상태·정책 복구
     "tray": ("tray", "duotone"),
     "file-text": ("file-text", "duotone"),

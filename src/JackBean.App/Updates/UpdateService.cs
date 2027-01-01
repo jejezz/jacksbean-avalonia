@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using JackBean.App.Dialogs;
+using JackBean.App.Pet;
 using JackBean.Domain;
 using JackBean.Services;
 using JackBean.Services.Updates;
@@ -10,7 +11,7 @@ namespace JackBean.App.Updates;
 
 /// <summary>
 /// 업데이트 흐름을 앱에 연결한다 (Flutter 앱의 UpdateService와 같은 규약):
-/// 시작 후 자동 확인(하루 1회) → 새 버전 알림 → 동의 → 내려받기·검증 → 설치.
+/// 자동 확인(켜져 있는 동안 하루 1회) → 새 버전 알림(펫만 있으면 말풍선) → 동의 → 내려받기·검증 → 설치.
 /// 확인 때문에 앱이 방해받으면 안 되므로 <see cref="Create"/>와 자동 확인은 <b>절대 던지지 않는다</b>.
 /// </summary>
 sealed class UpdateService
@@ -61,44 +62,68 @@ sealed class UpdateService
         while (Busy) await Task.Delay(TimeSpan.FromSeconds(5));
     }
 
-    /// <summary>앱 시작용. 5초 기다린 뒤 하루 1회만 확인하고, 알릴 것이 없거나 실패하면 아무것도 띄우지 않는다.</summary>
-    public void StartAutomaticCheck()
+    /// <summary>떠 있는 말풍선. 정보 창에서 직접 확인하면 그쪽이 결과를 보이므로 닫는다.</summary>
+    UpdateBubble? _bubble;
+    bool _checkingManually;
+
+    /// <summary>앱 시작용. 켜져 있는 동안 하루 1회만 확인하고, 알릴 것이 없거나 실패하면 아무것도 띄우지 않는다.</summary>
+    public void StartAutomaticCheck() => _ = Task.Run(async () =>
     {
-        _ = Task.Run(async () =>
+        await Task.Delay(UpdateSchedule.FirstDelay);
+        try { _client.CleanUpOldDownloads(); }
+        catch (Exception) { /* 못 지워도 확인은 한다 */ }
+        await UpdateSchedule.RunAsync(CheckAutomaticallyAsync, TimeSpan.Zero, UpdateSchedule.Interval);
+    });
+
+    async Task CheckAutomaticallyAsync()
+    {
+        await WaitUntilIdleAsync(); // 일하는 중이면 끝날 때까지 미룬다 ('오늘은 확인함'으로 기록되지 않게)
+        if (_checkingManually) return;
+        var result = await _client.CheckAutomaticallyAsync(_policy);
+        await WaitUntilIdleAsync();
+        if (result is null) return;
+        // 알릴 창이 없으면(펫·독을 숨겨 두었다) 나타날 때까지 기다린다 — 오늘은 이미 확인한 것으로 적혀서 그냥 넘기면 내일까지 모른다.
+        while (!await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => AnnounceAsync(result)))
+            await Task.Delay(TimeSpan.FromSeconds(5));
+    }
+
+    /// <summary>스스로 찾은 결과를 알린다. 지금 알릴 수 없었으면 false(조금 뒤 다시).</summary>
+    async Task<bool> AnnounceAsync(UpdateCheckResult result)
+    {
+        if (_checkingManually) return true; // 사용자가 직접 확인하는 중이면 그쪽이 결과를 보인다
+        if (_owner() is not { } owner) return false;
+        // 펫에는 대화상자 대신 말풍선을 띄운다 — 대화상자는 펫을 덮는다.
+        var latest = (result as UpdateCheckResult.Available)?.Info.LatestVersion ?? (result as UpdateCheckResult.Unavailable)?.LatestVersion;
+        if (owner is not PetWindow pet || latest is null)
         {
-            try
-            {
-                await Task.Delay(TimeSpan.FromSeconds(5));
-                await WaitUntilIdleAsync(); // 일하는 중이면 끝날 때까지 미룬다 ('오늘은 확인함'으로 기록되지 않게)
-                _client.CleanUpOldDownloads();
-                var result = await _client.CheckAutomaticallyAsync(_policy);
-                await WaitUntilIdleAsync();
-                if (result is null) return;
-                // 알릴 창이 없으면(펫·독을 숨겨 두었다) 나타날 때까지 기다린다 — 오늘은 이미 확인한 것으로 적혀서 그냥 넘기면 내일까지 모른다.
-                while (!await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(async () =>
-                {
-                    if (_owner() is not { } owner) return false;
-                    await PresentAsync(owner, result, manual: false);
-                    return true;
-                })) await Task.Delay(TimeSpan.FromSeconds(5));
-            }
-            catch (Exception)
-            {
-                // 업데이트 확인이 앱을 방해하면 안 된다.
-            }
-        });
+            await PresentAsync(owner, result, manual: false);
+            return true;
+        }
+        if (!pet.CanTalk) return false;
+        _bubble = new UpdateBubble(pet, Strings.Current.UpdateBubble(latest));
+        BubbleAnswer answer;
+        try { answer = await _bubble.AskAsync(); }
+        finally { _bubble = null; }
+        if (answer == BubbleAnswer.Details) await PresentAsync(pet, result, manual: true);
+        return answer != BubbleAnswer.Interrupted;
     }
 
     /// <summary>"업데이트 확인" 단추. 하루 1회 제한과 건너뛴 버전을 무시하고 결과를 항상 알려 준다.</summary>
     public async Task CheckManuallyAsync(Window owner)
     {
-        var checking = new UpdateCheckingDialog();
-        _ = checking.ShowDialog(owner);
-        UpdateCheckResult result;
-        try { result = await _client.CheckAsync(); }
-        finally { checking.CloseFromState(); }
-        if (result is not UpdateCheckResult.Failed) _policy.MarkChecked();
-        await PresentAsync(owner, result, manual: true);
+        _checkingManually = true;
+        _bubble?.Finish(BubbleAnswer.Later);
+        try
+        {
+            var checking = new UpdateCheckingDialog();
+            _ = checking.ShowDialog(owner);
+            UpdateCheckResult result;
+            try { result = await _client.CheckAsync(); }
+            finally { checking.CloseFromState(); }
+            if (result is not UpdateCheckResult.Failed) _policy.MarkChecked();
+            await PresentAsync(owner, result, manual: true);
+        }
+        finally { _checkingManually = false; }
     }
 
     Task Message(Window owner, string title, string text) =>

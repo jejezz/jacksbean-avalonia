@@ -38,6 +38,9 @@ public sealed class KoreanStrings : IAppStrings
     public string ThemeLight => "라이트";
     public string UpdateAvailableBody(string appName, string current, string latest) => $"{appName} {latest} 버전이 나왔습니다. (현재 {current})";
     public string UpdateAvailableTitle => "새 버전이 있습니다";
+    // 마지막 숫자를 읽는 소리에 받침이 없으면(2·4·5·9) "가".
+    public string UpdateBubble(string latest) => $"새 버전 {latest}{(latest.Length > 0 && "2459".Contains(latest[^1]) ? "가" : "이")} 나왔습니다";
+    public string UpdateDetails => "자세히";
     public string UpdateBusyBody => "작업이 진행 중입니다. 끝난 뒤에 다시 시도해 주세요.";
     public string UpdateBusyTitle => "지금은 업데이트할 수 없습니다";
     public string UpdateCancel => "취소";

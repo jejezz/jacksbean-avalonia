@@ -139,7 +139,7 @@ Windows 설치 프로그램(`installer/windows/app.iss`)은 트레이에 숨어 
 - **창 제목**: 홈 창(앱 창)은 `Jack’s Bean`, 그 밖의 보조 창·대화상자는 항상 `창 이름 — Jack’s Bean`(`WindowTitle.Of`). 새 창을 만들면 이것으로 제목을 정한다.
 - **제목 표시줄과 앱 바**: 규약 `title-bar.md`를 적용했다(2026-12-30). OS가 그리는 제목 표시줄을 `Platform/TitleBarStyle`(규약 템플릿 사본)이 바로 아래 면과 같은 색으로 칠하고, 창 테두리는 구분선 색을 섞은 색이다. 홈 창과 텍스트 에디터만 제목을 숨긴다. 앱 바의 포커스 물들임은 없앴다. 독·펫·스낵바·대화상자는 OS 제목 표시줄이 없어 대상이 아니다. 새 OS 창을 만들면 생성자에서 `TitleBarStyle.Attach`를 부른다. macOS는 **미확인**, Linux는 그대로다.
 - **단축키**: 설정 ⌘,/Ctrl+, · 정보 F1 · 새로 고침 F5/⌘R · 창 닫기 ⌘W · 대화상자 Esc. macOS 메뉴 막대에 정보·설정·종료.
-- **업데이트**: 형제 앱과 같은 흐름(`Services/Updates` + `App/Updates`). 시작 5초 뒤 하루 1회 자동 확인(알림은 홈 창, 없으면 펫·독 옆에 포커스를 가져가지 않고 뜨고, 숨겨 두었으면 나타날 때까지 기다린다), 정보 창의 [업데이트 확인]. 서버 주소는 `AppUpdateServer`(`-p:AppUpdateServer=`로 바꿈, 빈 값이면 끔).
+- **업데이트**: 형제 앱과 같은 흐름(`Services/Updates` + `App/Updates`). 시작 5초 뒤, 그리고 켜져 있는 동안 계속 하루 1회 자동 확인(`UpdateSchedule` 이 1시간마다 24시간이 지났는지 본다). 알림은 홈 창이 있으면 대화상자, **펫만 있으면 펫 위의 말풍선**(`UpdateBubble` — [자세히]가 대화상자를 열고 X 는 "나중에"; 저절로 닫히지 않고 포커스를 가져가지 않는다; 떠 있는 동안 펫은 `PetWindow.Talk` 로 제자리에 머물고 손으로 옮기면 말풍선이 따라간다; 펫이 숨거나 파일을 받으면 닫혔다가 다시 나오면 또 알린다), 독이면 독에 대화상자. 숨겨 두었으면 나타날 때까지 기다린다, 정보 창의 [업데이트 확인]. 서버 주소는 `AppUpdateServer`(`-p:AppUpdateServer=`로 바꿈, 빈 값이면 끔).
 
 ## 빌드·테스트·실행
 ```
@@ -149,7 +149,7 @@ dotnet run --project src/JackBean.App            # --home --settings --about 로
 ./scripts/publish-aot.sh                          # NativeAOT 게시 → publish/aot/JacksBean (의존성을 더할 때마다 확인)
 dotnet src/JackBean.App/bin/Debug/net10.0/JacksBean.dll --snapshot <폴더>   # 모드·색·크기·언어를 바꿔 가며 창을 PNG 로 저장(설정·정책은 매번 새 임시 폴더 — 실제 설정을 건드리지 않는다)
 ```
-테스트 667개(Domain 265 · Services 388 · Data 14). 앱이 실행 중이면 실행 파일이 잠기므로 `dotnet test tests/<프로젝트>`로 개별 실행.
+테스트 675개(Domain 271 · Services 390 · Data 14, 조사 기록 `docs/TEST_AUDIT.md`). 앱이 실행 중이면 실행 파일이 잠기므로 `dotnet test tests/<프로젝트>`로 개별 실행.
 
 ## VS Code 프로필 도구 (`vscode-profile`, Windows 전용·선택)
 Code Profiler(Flutter)를 옮긴 내장 도구. 프로젝트 폴더를 분석해 VS Code 프로필·확장·`.vscode/settings.json` 을 추천하고, 확인을 받아 적용한 뒤 `code --profile` 로 연다.
@@ -165,6 +165,7 @@ Code Profiler(Flutter)를 옮긴 내장 도구. 프로젝트 폴더를 분석해
 - 설정·정보·홈 창은 `--snapshot` PNG 로 라이트/다크/고대비/색 구성/영어/글자 크기를 확인했고(열린 창에 즉시 반영), NativeAOT 게시본이 뜨고 정책 파일을 만드는 것까지 확인했다.
 - **못 본 것**: 실제 파일 드롭·물어보기 목록, 최근 작업 목록의 macOS·Linux 클릭 판정, 독 끌기·위치 기억, 여러 모니터, Windows/Linux, 업데이트 흐름(서버에 이 앱이 아직 없다), 설정 창 좁은 배치(<700).
 - **화면 펫**: macOS 에서 창 가장자리에 앉고 걷고 떨어지는 것(창 좌표로 측정), 놓은 뒤 독 ↔ 펫 전환(`--snapshot` 의 `pet.txt`), NativeAOT 실행을 확인했다. **못 본 것**: 마우스로 집어 던지기·쓰다듬기, Finder 에서 실제로 끌어다 놓기, 여러 모니터, 전체 화면 앱 위, Windows·Linux 전부.
+- **업데이트 말풍선**: Windows 에서 가짜 서버로 확인 → 말풍선 → [자세히] → 대화상자 → [나중에] 뒤 펫이 다시 움직이는 것을, `--snapshot`(`bubble-*.png`, `pet.txt`)으로 자리·따라가기·펫을 숨기면 닫히기를 확인했다. **못 본 것**: 마우스로 끌 때의 움직임, 하루를 실제로 켜 두기, 배율이 다른 여러 모니터, macOS·Linux.
 - **고양이·강아지**(시안 SVG 4종): Windows 에서 `--snapshot` 으로 모든 자세·기분과 창 하나가 그 자리에서 바뀌는 것을, NativeAOT 게시본에서 같은 그림이 나오는 것을 확인했다. 그 전 그림은 macOS 에서 창 하나가 그 자리에서 콩 → 고양이 → 강아지로 바뀌는 것을 창 좌표(`pet.txt`)로 확인했다. **못 본 것**: 움직이는 모습(정지 그림만), 마우스 조작, 실제 파일 드롭, macOS·Linux 의 새 그림.
 - **VS Code 프로필 도구에서 못 본 것**: 실제 VS Code 로 처음부터 끝까지(프로필 생성 → 확장 설치 → 열기), 새 프로필 창이 먼저 열린 뒤 설치한 확장이 **재시작 없이 활성화되는지**, 60초 폴링이 느린 PC 에서 충분한지, 독에 폴더를 놓는 경로(규칙 연결), 빠른 경로가 프로필이 사라진 경우 설정 창으로 이어지는 것(시험은 서비스 단위로만 했다).
 

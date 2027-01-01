@@ -37,6 +37,8 @@ public interface IAppStrings
     string ThemeLight { get; }
     string UpdateAvailableBody(string appName, string current, string latest);
     string UpdateAvailableTitle { get; }
+    string UpdateBubble(string latest);
+    string UpdateDetails { get; }
     string UpdateBusyBody { get; }
     string UpdateBusyTitle { get; }
     string UpdateCancel { get; }
