@@ -21,7 +21,7 @@ internal sealed class PawMark : Path
         Stretch = Stretch.Uniform;
         Width = Height = size;
         UiScale.Enable(this);
-        Bind(FillProperty, this.GetResourceObservable($"AppAge{age}"));
+        Bind(FillProperty, this.GetResourceObservable($"AppPaw{age}"));
     }
 
     private static string Toe(double x, double y, double rx, double ry, double turn)

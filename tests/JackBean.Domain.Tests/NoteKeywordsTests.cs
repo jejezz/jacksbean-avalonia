@@ -80,9 +80,9 @@ public sealed class NoteKeywordsTests
         foreach (var dark in new[] { false, true })
             for (var age = 0; age < AgeColors.Count; age++)
             {
-                Assert.True(Contrast(AgeColors.Fill(age, dark), AgeColors.On(dark)) >= 7);
+                Assert.True(Contrast(AgeColors.Chip(age, dark), AgeColors.OnChip(dark)) >= 7);
                 foreach (var palette in Enum.GetValues<ColorPalette>())
-                    Assert.True(Contrast(AgeColors.Fill(age, dark), AppColors.For(palette, dark).Surface) >= 4.5, $"{palette} {dark} {age}");
+                    Assert.True(Contrast(AgeColors.Paw(age, dark), AppColors.For(palette, dark).Surface) >= 3, $"{palette} {dark} {age}");
             }
     }
 

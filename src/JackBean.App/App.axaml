@@ -142,18 +142,20 @@
                 </ControlTemplate>
             </Setter>
         </Style>
-        <!-- 키워드 칩: 늘 진하게 채운다. 메모 안에서는 나이 색, 위쪽 목록에서는 글자색(top), 고른 것은 주색(on). -->
+        <!-- 키워드 칩: ToggleButton.chip 과 같은 알약 모양. 메모 안에서는 부드러운 나이 색 바탕, 위쪽 목록에서는 테두리만(top), 고른 것은 주색 테두리(on). 글자는 늘 짙다. -->
         <Style Selector="Button.keyword">
             <Setter Property="MinHeight" Value="0" />
-            <Setter Property="Padding" Value="11,4" />
-            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="13,4" />
+            <Setter Property="CornerRadius" Value="18" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="FontSize" Value="{DynamicResource FsBody}" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Foreground" Value="{DynamicResource AppOnAge}" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
                 <ControlTemplate TargetType="Button">
-                    <Border Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}">
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}">
                         <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" FontFamily="{DynamicResource AppMemoFont}" VerticalAlignment="Center" />
                     </Border>
                 </ControlTemplate>
@@ -165,14 +167,16 @@
         <Style Selector="Button.keyword.age3"><Setter Property="Background" Value="{DynamicResource AppAge3}" /></Style>
         <Style Selector="Button.keyword.age4"><Setter Property="Background" Value="{DynamicResource AppAge4}" /></Style>
         <Style Selector="Button.keyword.top">
-            <Setter Property="Background" Value="{DynamicResource AppTextHi}" />
-            <Setter Property="Foreground" Value="{DynamicResource AppSurface}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AppStrokeStrong}" />
+            <Setter Property="Foreground" Value="{DynamicResource AppTextHi}" />
         </Style>
         <Style Selector="Button.keyword.on">
-            <Setter Property="Background" Value="{DynamicResource AppPrimary}" />
-            <Setter Property="Foreground" Value="{DynamicResource AppOnPrimary}" />
+            <Setter Property="Background" Value="{DynamicResource AppCursor}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AppPrimary}" />
+            <Setter Property="Foreground" Value="{DynamicResource AppTextHi}" />
         </Style>
-        <Style Selector="Button.keyword:pointerover"><Setter Property="Opacity" Value="0.88" /></Style>
+        <Style Selector="Button.keyword:pointerover"><Setter Property="BorderBrush" Value="{DynamicResource AppPrimary}" /></Style>
 
         <!-- 설정 창 -->
         <Style Selector="ToggleButton.nav">

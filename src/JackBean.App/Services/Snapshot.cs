@@ -363,6 +363,11 @@ static class Snapshot
             board.Width = width;
             await Task.Delay(700);
             Save(board, Path.Combine(dir, $"notes-board-{name}.png"));
+            var scroll = board.GetVisualDescendants().OfType<ScrollViewer>().First(v => v.Content is StackPanel);   // 오래된 메모의 색까지
+            scroll.ScrollToEnd();
+            await Task.Delay(200);
+            Save(board, Path.Combine(dir, $"notes-board-{name}-end.png"));
+            scroll.ScrollToHome();
             Notes.QuickMemoWindow.Open();
             await Task.Delay(400);
             Save(Find<Notes.QuickMemoWindow>()!, Path.Combine(dir, $"notes-panel-{name}.png"));
