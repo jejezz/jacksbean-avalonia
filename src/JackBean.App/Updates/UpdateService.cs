@@ -63,7 +63,7 @@ sealed class UpdateService
     }
 
     /// <summary>떠 있는 말풍선. 정보 창에서 직접 확인하면 그쪽이 결과를 보이므로 닫는다.</summary>
-    UpdateBubble? _bubble;
+    PetBubble? _bubble;
     bool _checkingManually;
 
     /// <summary>앱 시작용. 켜져 있는 동안 하루 1회만 확인하고, 알릴 것이 없거나 실패하면 아무것도 띄우지 않는다.</summary>
@@ -99,20 +99,20 @@ sealed class UpdateService
             await PresentAsync(owner, result, manual: false);
             return true;
         }
-        if (!pet.CanTalk) return false;
-        _bubble = new UpdateBubble(pet, Strings.Current.UpdateBubble(latest));
-        BubbleAnswer answer;
+        if (!pet.CanTalk || PetBubble.IsShowing || Notes.QuickMemoWindow.IsOpen) return false;
+        _bubble = new PetBubble(pet, "download", Strings.Current.UpdateBubble(latest), [Strings.Current.UpdateDetails], Strings.Current.UpdateLater);
+        int answer;
         try { answer = await _bubble.AskAsync(); }
         finally { _bubble = null; }
-        if (answer == BubbleAnswer.Details) await PresentAsync(pet, result, manual: true);
-        return answer != BubbleAnswer.Interrupted;
+        if (answer == 0) await PresentAsync(pet, result, manual: true);
+        return answer != PetBubble.Interrupted;
     }
 
     /// <summary>"업데이트 확인" 단추. 하루 1회 제한과 건너뛴 버전을 무시하고 결과를 항상 알려 준다.</summary>
     public async Task CheckManuallyAsync(Window owner)
     {
         _checkingManually = true;
-        _bubble?.Finish(BubbleAnswer.Later);
+        _bubble?.Finish(1);
         try
         {
             var checking = new UpdateCheckingDialog();

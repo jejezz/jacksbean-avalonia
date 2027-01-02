@@ -131,6 +131,7 @@ public sealed class HomeWindow : Window
         var title = new TextBlock { Text = AppIdentity.DisplayName, VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeight.ExtraBold };
         title.Bind(TextBlock.FontSizeProperty, this.GetResourceObservable("FsTitle"));
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
+        buttons.Children.Add(ToolButton("note", s.BoardTitle, Notes.NoteBoardWindow.Open));
         buttons.Children.Add(ToolButton("settings", s.SettingsTooltip, () => SettingsWindow.Open(this)));
         buttons.Children.Add(ToolButton("info", s.AboutTooltip, () => Dialogs.AboutDialog.Open(this)));
         Grid.SetColumn(title, 1);

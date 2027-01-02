@@ -46,16 +46,21 @@ Flutter 판(`jacksbean-flutter`, 개발 종료)에서 C#/Avalonia(.NET 10)로 �
 - OS 별 파일을 각자 동기화한다(같은 OS 끼리 공유). 합치기 규칙: 한쪽만 바뀌면 그쪽, 양쪽이 다르게 바뀌면 `updated` 가 더 최근인 쪽(같으면 이 PC), 한쪽에서 지운 것은 이쪽이 그 뒤로 안 고쳤으면 따라 지우고 고쳤으면 남긴다, base 가 없으면(처음) 합집합. 합친 뒤 어긋난 것은 편집 때와 같은 규칙으로 고친다(확장자는 한 규칙에만, 드라이브·폴더·파일 규칙은 하나씩, 없는 앱은 규칙에서 뺌). 앱도 `updated` 를 가진다.
 - 시험은 가짜 서버(`FakeGoogle`, `FakeGitHub`)로 한다. 앱이 다루는 데이터가 바뀌면 공개된 개인정보처리방침(`introduce-public-repos` 의 `content/apps/jacksbean*.json`)도 고친다.
 
-## 메모 (Memopaw 통합 1단계 — 저장·동기화만, 화면은 아직 없다)
+## 메모 (Memopaw 통합 — 지금은 이 PC 에만 저장)
 **결정(2027-01-02)**: 이 앱과 폰 앱 `notes2hub-flutter` 의 이름을 **Memopaw** 로 합친다. 기능은 양쪽 다 그대로 두고, 데스크톱에는 메모를, 폰에는 앱 안에서 사는 펫을 더한다.
-이름·아이콘은 **마지막에** 바꾼다(앱 ID 와 데이터 폴더는 유지). 순서: 저장·동기화(끝) → 펫을 누르면 뜨는 메모 칸·보드 → 펫 알람 → 폰의 펫 → 이름.
+이름·아이콘은 **마지막에** 바꾼다(앱 ID 와 데이터 폴더는 유지). 순서: 저장·동기화(끝) → 펫을 누르면 뜨는 메모 칸·보드와 기본 알람(끝) → Drive 연결 → 나머지(휴지통 화면·이미지·버전 기록·링크) → 폰의 펫 → 이름.
+- **메모 칸**(`App/Notes/QuickMemoWindow`): 펫을 한 번 누르면 옆에 뜬다(`SidePlacement` — 화면 가운데 쪽, 아래 끝 맞춤). Enter 저장(칸은 열어 둔다) · Shift+Enter 줄바꿈 · Esc 나 펫을 다시 눌러 닫기. 다른 앱을 눌러도 닫지 않는다(보면서 옮겨 적게). 떠 있는 동안 펫은 멈춘다(`PetWindow.Talk` 는 말풍선과 겹칠 수 있어 수를 센다). 저장하지 않고 닫은 글은 초안으로 남는다. 한글 조합 중의 Enter 는 `MemoText.CommitAsync` 가 마지막 글자를 기다린다.
+- **보드**(`NoteBoardWindow`, 펫 두 번 누르기 · 펫/독/트레이 메뉴 · 홈 창 앱 바 · `--board`): 북마크·오늘·어제·이번 주·이전(`NoteBoard.Arrange`, 폰과 같은 경계), 검색. 카드를 누르면 `NoteEditDialog`(글·알람·휴지통), [새 메모]는 메모 칸을 연다. 휴지통은 알림의 [실행 취소]로만 되살린다 — 휴지통 화면은 아직 없다.
+- **알람**(`AlarmBell`): 15초마다 보고, 시각이 되면 펫(독) 머리 위 말풍선(`PetBubble`)에 [10분 뒤][확인]. 확인하면 `remind` 를 지운다. 앱이 꺼져 있거나 펫·독을 숨겨 두면 울리지 않고, 다시 나왔을 때 울린다. 고를 수 있는 시각은 1시간 뒤·오늘 오후 6시·내일 오전 9시뿐이다.
+- 화면은 모두 `App.Notes`(`NoteBook` — 파일에 적은 뒤에만 목록을 바꾸고 `Changed` 를 부른다, UI 스레드 전용)를 읽는다. 북마크·알람만 바꾸면 `updated` 는 그대로다(폰과 같다).
 - **구조**: `Domain/Notes/Note`(형식) → `Services/Notes`: `NoteStore`(파일·초안), `NotesSync`(Drive 와 맞추기), `NotesDriveApi`, `Notes2HubImport`. 자리는 데이터 폴더 아래 `memo`(`NotesPaths`: `data/{notes,assets}` · `drafts` · `drive_state.json`).
 - **폰 앱과 같은 Drive 폴더·같은 파일을 쓴다.** 메모 형식, 폴더 표식(`n2hRole`), 형식 번호(`DataFormat`), 충돌 규칙은 두 저장소를 함께 고친다. 형식이 같은지는 폰 앱의 코드가 만든 `tests/vectors/notes.json` 으로 본다(다시 만들기: `tool/notes/gen_vectors.dart` 첫머리).
 - **지우는 쪽이 늘 조심한다**: 기준이 없거나 폴더·계정이 바뀌면 합집합, 목록에 없으면 그 파일을 직접 확인한 뒤에만 지운다, 읽지 못하는 파일이 있으면 동기화를 멈춘다.
 - 메모 파일을 고치는 일은 모두 같은 `NoteGate` 를 거친다(저장과 동기화가 서로 덮지 않게). `NoteStore` 와 `NotesSync` 에 **같은 것**을 넘긴다. `NoteGate` 안에서 다시 `NoteGate` 를 부르면 멈춘다.
-- **Google 클라이언트는 Notes2Hub 의 것을 써야 한다**: `drive.file` 은 앱이 만든 파일만 보이는데 두 앱의 Google Cloud 프로젝트가 다르다. 값을 빌드에 넣는 것과 `App` 연결은 다음 단계다. 지금은 앱 어디에서도 이 코드를 부르지 않는다.
+- **Google 클라이언트는 Notes2Hub 의 것을 써야 한다**: `drive.file` 은 앱이 만든 파일만 보이는데 두 앱의 Google Cloud 프로젝트가 다르다. 값을 빌드에 넣는 것과 `App` 연결은 다음 단계다. 지금 앱이 쓰는 것은 `NoteStore`·`NoteBook` 뿐이고 `NotesSync`·`Notes2HubImport` 는 부르지 않는다. 연결할 때 받은 변경을 `NoteBook` 이 다시 읽게 하고, `NoteStore` 에 넘긴 `NoteGate` 를 함께 쓴다.
 - Notes2Hub 메모 가져오기는 복사만 하고(원본은 그대로), 이 앱에 메모가 하나라도 있으면 거절한다.
-- **못 본 것**: 실제 Google 계정과의 동기화, 실제 폰과 주고받기, Windows·Linux.
+- 확인: `--snapshot <폴더> --notes` 는 메모 화면만 찍고 동작 결과를 `notes.txt` 에 적는다.
+- **못 본 것**: 진짜 마우스로 펫 누르기·문지르기(만든 포인터 이벤트로만 확인), 한글 입력기로 조합하다 Enter, 실제 Google 계정과의 동기화, 실제 폰과 주고받기, Windows·Linux.
 
 ## 화면 펫 (`pet_enabled`, 기본 켜짐)
 펫(콩·줄무늬 고양이·얼룩 고양이·강아지·푸들 중 하나)이 독 대신 화면을 돌아다닌다: 창의 위쪽 가장자리에 앉고(다리를 늘어뜨린다), 창을 옮기면 타고 가고, 닫거나 가리면 떨어진다. 독의 "콩에 놓아 열기"가 더블클릭보다 빠르지 않아 잘 안 쓰게 되어 장난감 쪽으로 바꿨다 — 파일 열기는 그대로 남겼다.
@@ -64,7 +69,7 @@ Flutter 판(`jacksbean-flutter`, 개발 종료)에서 C#/Avalonia(.NET 10)로 �
 - **모습**(`pet_kind`: `bean`·`cat`(줄무늬)·`bicolor`(얼룩)·`dog`·`poodle`, 기본 콩): **한 번에 하나만** 나오고 설정이나 펫 메뉴의 [펫 바꾸기]로 바꾼다(사용자가 정한 것 — v0.5.0 은 여럿이 함께 다니게 했다가 다음 판에서 바꿨다). 창은 그대로 두고 그 자리에서 그림과 평소 성격만 바뀐다(`PetWindow.Become`, `PetNature`: 고양이는 뛰고 자고, 강아지는 빨리 많이 걷는다). 한자리의 독과 트레이 그림은 늘 콩이다.
   고양이·강아지는 **사용자가 만든 시안 SVG**(`Assets/Pets/{cat,bicolor,dog,poodle}.svg`, 서 있는 자세 하나)가 원본이다. `PetArt` 가 부위(`id`, 회전 중심 `data-pivot`)별로 읽고 `PetSprite.Animal.cs` 가 부위를 돌리고 옮겨 모든 자세를 만든다 — 생김새는 SVG 만, 움직임은 코드만 고친다. 앉은 자세만은 선 부위로 모양이 안 나와 따로 그린 부위(`sit_torso`·`sit_leg_back`·`sit_leg_front_{far,near}`)를 쓴다: 앞다리는 머리가 아니라 **어깨에서** 이어져 보여야 한다(머리를 들어 가슴을 드러낸다 — 서거나 걸을 때도 `HeadLift`). 가까운 쪽 다리의 윤곽선은 몸통 안으로 길게 올리지 않는다(다리가 따로 붙은 조각처럼 보인다). 네 그림의 부위 이름은 같아야 하고, 눈·입은 머리 안의 `eyes`·`mouth` 묶음이다(감기·벌리기는 코드가 그린다). 기분 색은 털색에 섞는다(`PetArt.Tint`). 원본이 창에 꽉 차서 0.88 배로 그린다. 부위를 그대로 둘 때는 `Place.Rest`(`default` 는 크기 0). 왼쪽은 그림 전체를 뒤집는다(Z 같은 몸 밖 표시는 빼고). 모양을 바꾸면 `--snapshot` 의 `pet-poses-{bean,cat,bicolor,dog,poodle}.png` 로 모든 자세를 본다. 새 모습은 시안을 먼저 사용자에게 보인다.
 - **기분**: 배터리 20% 이하(충전 중 아님) → 시들고 주로 잔다 · CPU 70% 이상 → 붉어져 땀 흘리며 뛴다 · 충전 중 → 번개, 자주 뛰어오른다. 꺼지는 값은 다르다(25%·50%).
-- **조작**: 누르기 = 쓰다듬기, 끌기 = 집어 들기(놓으면 던져진다), 두 번 누르기 = 홈 창, 오른쪽 누르기 = 메뉴([독으로 바꾸기] = 한자리의 독으로). **펫일 때는 최근 작업 목록이 없다**(누르기를 쓰다듬기가 쓴다).
+- **조작**: 누르기 = 메모 칸(0.25초 기다린다 — 두 번 누르기일 수 있다), 커서로 좌우로 문지르기 = 쓰다듬기(`PetRub`), 끌기 = 집어 들기(놓으면 던져진다), 두 번 누르기 = 메모 보드, 오른쪽 누르기 = 메뉴([독으로 바꾸기] = 한자리의 독으로). **펫일 때는 최근 작업 목록이 없다**(누르기를 메모 칸이 쓴다).
 - **제자리에 가만히 있기**(`pet_pinned`, 기본 꺼짐 — 펫 메뉴와 설정 "화면 펫"): 걷기·뛰기·떨어지기만 멈추고 앉았다 섰다(`PetAction.Stand`)·졸기·꼬리·눈 깜박임은 남긴다(`PetBrain.Pin`). 공중이어도 그 자리에 머물고 창을 옮겨도 따라가지 않으며, 끌어다 놓으면 그곳이 새 자리(`pet_position` = 발바닥 좌표, 이 PC 전용)다. 화면 밖이면 보일 때만 안으로 끌어들인다(`PetSpot.Fit` — 저장한 값은 그대로라 모니터를 다시 꽂으면 돌아간다).
   시간은 10분·30분·1시간·3시간·계속(`pet_pin_minutes`, 0 = 계속)이고 끝나는 시각(`pet_pinned_until`)이 지나면 저절로 풀린다. 바꿀 때는 `AppSettings.PinPet`/`UnpinPet` 만 쓴다.
 - **파일을 놓으면** 펫이 숨고 그 자리에 독이 나와(`DockWindow.ServeGuest`) 결과·앱 고르기를 맡은 뒤 펫에게 돌려준다(`GuestEnded`). 이때의 자리는 `dock_position` 에 저장하지 않는다. 목록이 화면 아래로 넘치면 독이 위로 올라간다(`_idleTop` 으로 돌아온다).
@@ -156,11 +161,11 @@ Windows 설치 프로그램(`installer/windows/app.iss`)은 트레이에 숨어 
 ```
 dotnet build JackBean.slnx
 dotnet test JackBean.slnx
-dotnet run --project src/JackBean.App            # --home --settings --about 로 그 창도 함께 띄움, --tool <id> <파일> 로 내장 도구를 바로 엶
+dotnet run --project src/JackBean.App            # --home --board --settings --about 로 그 창도 함께 띄움, --tool <id> <파일> 로 내장 도구를 바로 엶
 ./scripts/publish-aot.sh                          # NativeAOT 게시 → publish/aot/JacksBean (의존성을 더할 때마다 확인)
 dotnet src/JackBean.App/bin/Debug/net10.0/JacksBean.dll --snapshot <폴더>   # 모드·색·크기·언어를 바꿔 가며 창을 PNG 로 저장(설정·정책은 매번 새 임시 폴더 — 실제 설정을 건드리지 않는다)
 ```
-테스트 708개(Domain 275 · Services 419 · Data 14, 조사 기록 `docs/TEST_AUDIT.md`). 앱이 실행 중이면 실행 파일이 잠기므로 `dotnet test tests/<프로젝트>`로 개별 실행.
+테스트 725개(Domain 284 · Services 427 · Data 14, 조사 기록 `docs/TEST_AUDIT.md`). 앱이 실행 중이면 실행 파일이 잠기므로 `dotnet test tests/<프로젝트>`로 개별 실행.
 
 ## VS Code 프로필 도구 (`vscode-profile`, Windows 전용·선택)
 Code Profiler(Flutter)를 옮긴 내장 도구. 프로젝트 폴더를 분석해 VS Code 프로필·확장·`.vscode/settings.json` 을 추천하고, 확인을 받아 적용한 뒤 `code --profile` 로 연다.

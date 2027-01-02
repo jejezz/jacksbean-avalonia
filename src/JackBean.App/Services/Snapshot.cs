@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using JackBean.App.Tools;
 using JackBean.App.Views;
 using JackBean.App.Windows;
@@ -21,6 +22,14 @@ static class Snapshot
     public static async Task RunAsync(string dir)
     {
         Directory.CreateDirectory(dir);
+        if (Environment.GetCommandLineArgs().Contains("--notes"))   // 메모 화면만(빨리)
+        {
+            await Task.Delay(500);
+            try { await Dispatcher.UIThread.InvokeAsync(() => NoteShotsAsync(dir)); }
+            catch (Exception e) { await File.WriteAllTextAsync(Path.Combine(dir, "notes-error.txt"), e.ToString()); }   // 안 그러면 조용히 멈춰 있는다
+            App.Quit();
+            return;
+        }
         var configs = new (string Name, ThemeMode Mode, ColorPalette Palette, double Scale, AppLocale? Lang)[]
         {
             ("dark-saturn-en", ThemeMode.Dark, ColorPalette.Saturn, 1.0, AppLocale.English),   // README 스크린샷(영어)
@@ -112,6 +121,7 @@ static class Snapshot
             if (login != null) { Save(login, Path.Combine(dir, "login-GitHubLoginDialog.png")); login.CloseFromState(); }
         });
         await Dispatcher.UIThread.InvokeAsync(() => PetShotsAsync(dir));
+        await Dispatcher.UIThread.InvokeAsync(() => NoteShotsAsync(dir));
         await CodeProfileShotsAsync(dir);
         App.Quit();
     }
@@ -175,11 +185,168 @@ static class Snapshot
         await File.WriteAllLinesAsync(Path.Combine(dir, "pet.txt"), log);
     }
 
+    /// <summary>메모 칸·보드·고치기 창과 알람 말풍선. 창 자리와 저장 결과는 `notes.txt` 에 남긴다. 메모는 임시 폴더에 적힌다.</summary>
+    public static async Task NoteShotsAsync(string dir)
+    {
+        var log = new List<string>();
+        var windows = ((Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)Application.Current!.ApplicationLifetime!).Windows;
+        T? Find<T>() where T : Window => windows.OfType<T>().FirstOrDefault();
+        App.Settings.Update(x => x with { PetEnabled = true, PetKind = Domain.Pet.PetKind.Cat, Theme = ThemeMode.Light, Palette = ColorPalette.Saturn, Locale = AppLocale.Korean });
+        await Task.Delay(1500);
+        Notes.NoteBoardWindow.Open();
+        await Task.Delay(500);
+        Save(Find<Notes.NoteBoardWindow>()!, Path.Combine(dir, "notes-board-empty.png"));
+
+        var book = App.Notes;
+        foreach (var body in new[] { "이번 달 목표\n- [x] 운동 주 3회\n- [ ] 책 두 권 읽기\n- [ ] 사진 정리", "회의 메모\n다음 회의는 화요일로 옮김. 자료는 전날까지 공유하기.", "장보기\n- [ ] 우유\n- [ ] 달걀\n- [x] 고양이 간식", "아주 긴 제목은 카드에서 두 줄까지만 보이고 그 뒤는 말줄임표로 줄어듭니다 정말로 그렇게 되는지 봅니다" })
+            await book.AddAsync(body);
+        await book.AddAsync("치과 전화하기\n정기 검진 예약", book.Now.AddHours(3));
+        await book.ToggleBookmarkAsync(book.All.First().Id);
+
+        var pet = (Pet.PetWindow)App.Companion!.Anchor;
+        for (var i = 0; i < 50 && !pet.CanTalk; i++) await Task.Delay(200);
+        foreach (var (name, spot) in new[] { ("bottom-right", new Domain.Pet.PetSpot(99999, 99999)), ("top-left", new Domain.Pet.PetSpot(-99999, -99999)) })
+        {
+            App.Settings.Update(x => x.PinPet(0, DateTimeOffset.Now) with { PetSpot = spot });
+            await Task.Delay(500);
+            Notes.QuickMemoWindow.Open();
+            await Task.Delay(500);
+            var panel = Find<Notes.QuickMemoWindow>()!;
+            log.Add($"panel {name}: {panel.Position} size={panel.Bounds.Size} active={panel.IsActive} pet={pet.Position} work={pet.Screens.Primary?.WorkingArea}");
+            Save(panel, Path.Combine(dir, $"notes-panel-{name}.png"));
+            Notes.QuickMemoWindow.Toggle();
+            await Task.Delay(200);
+            log.Add($"panel closed: {!Notes.QuickMemoWindow.IsOpen}");
+        }
+        // 펫 누르기: 한 번 = 메모 칸 열고 닫기, 두 번 = 보드, 문지르기 = 쓰다듬기, 끌기 = 아무것도 열지 않음.
+        var sprite = (Pet.PetSprite)pet.Content!;
+        var mouse = new Avalonia.Input.Pointer(Avalonia.Input.Pointer.GetNextFreeId(), Avalonia.Input.PointerType.Mouse, true);
+        var down = new Avalonia.Input.PointerPointProperties(Avalonia.Input.RawInputModifiers.LeftMouseButton, Avalonia.Input.PointerUpdateKind.LeftButtonPressed);
+        var up = new Avalonia.Input.PointerPointProperties(Avalonia.Input.RawInputModifiers.None, Avalonia.Input.PointerUpdateKind.LeftButtonReleased);
+        void Press(int clicks) => sprite.RaiseEvent(new Avalonia.Input.PointerPressedEventArgs(sprite, mouse, pet, new Point(48, 60), 0, down, default, clicks));
+        void Release() => sprite.RaiseEvent(new Avalonia.Input.PointerReleasedEventArgs(sprite, mouse, pet, new Point(48, 60), 0, up, default, Avalonia.Input.MouseButton.Left));
+        void MoveTo(double x, bool held) => sprite.RaiseEvent(new Avalonia.Input.PointerEventArgs(Avalonia.Input.InputElement.PointerMovedEvent, sprite, mouse, pet, new Point(x, 60), 0, held ? down : up, default));
+        Find<Notes.NoteBoardWindow>()!.Close();
+        Press(1); Release();
+        await Task.Delay(100);
+        var early = Notes.QuickMemoWindow.IsOpen;
+        await Task.Delay(500);
+        log.Add($"one click opens the panel: {Notes.QuickMemoWindow.IsOpen}, not at once: {!early}");
+        Press(1); Release();
+        await Task.Delay(500);
+        log.Add($"click again closes: {!Notes.QuickMemoWindow.IsOpen}");
+        Press(1); Release(); Press(2); Release();
+        await Task.Delay(600);
+        log.Add($"two clicks open the board only: board={Find<Notes.NoteBoardWindow>() != null} panel={Notes.QuickMemoWindow.IsOpen}");
+        Press(1); MoveTo(70, true); MoveTo(40, true); Release();
+        await Task.Delay(500);
+        log.Add($"dragging opens nothing: {!Notes.QuickMemoWindow.IsOpen}");
+        pet.Talk(true);   // 가만히 세워 두고 문지른다
+        await Task.Delay(300);
+        var calm = pet.Action;
+        foreach (var x in new[] { 30, 60, 30, 60, 30, 60 }) { MoveTo(x, false); await Task.Delay(40); }
+        log.Add($"rubbing pets it: {calm} -> {pet.Action}, panel={Notes.QuickMemoWindow.IsOpen}");
+        pet.Talk(false);
+        App.Settings.Update(x => x.UnpinPet());
+
+        // 진짜 키 입력으로 적고 저장한다.
+        Notes.QuickMemoWindow.Open();
+        await Task.Delay(400);
+        var memo = Find<Notes.QuickMemoWindow>()!;
+        var held = pet.Position;
+        var box = memo.GetVisualDescendants().OfType<TextBox>().First();
+        log.Add($"typing goes to the memo: {ReferenceEquals(memo.FocusManager?.GetFocusedElement(), box)} (다른 앱이 앞에 있으면 False)");
+        void Key(Avalonia.Input.Key key, Avalonia.Input.KeyModifiers mods = default) => box.RaiseEvent(new Avalonia.Input.KeyEventArgs { RoutedEvent = Avalonia.Input.InputElement.KeyDownEvent, Key = key, KeyModifiers = mods, Source = box });
+        var count = book.All.Count;
+        Key(Avalonia.Input.Key.Enter);
+        await Task.Delay(200);
+        Save(memo, Path.Combine(dir, "notes-panel-error.png"));
+        log.Add($"empty not saved: {book.All.Count == count}");
+        box.Text = "한 줄";
+        box.CaretIndex = 3;
+        Key(Avalonia.Input.Key.Enter, Avalonia.Input.KeyModifiers.Shift);
+        await Task.Delay(100);
+        log.Add($"shift+enter keeps writing: {book.All.Count == count} lines={box.Text!.Split('\n').Length}");
+        Key(Avalonia.Input.Key.Enter);
+        await Task.Delay(500);
+        log.Add($"enter saves: {book.All.Count == count + 1}, cleared={string.IsNullOrEmpty(box.Text)}, open={Notes.QuickMemoWindow.IsOpen}");
+        if (Find<Pet.PetBubble>() is { } said) { log.Add($"said: {said.Position} size={said.Bounds.Size} panel={memo.Position} pet={pet.Position}"); Save(said, Path.Combine(dir, "notes-said.png")); }
+        box.Text = "쓰다 만 글";
+        await Task.Delay(5000);
+        log.Add($"panel holds pet: {held == pet.Position}, bubble gone: {!Pet.PetBubble.IsShowing}");
+        Key(Avalonia.Input.Key.Escape);
+        await Task.Delay(300);
+        log.Add($"escape closes: {!Notes.QuickMemoWindow.IsOpen}, draft={book.NewDraft?.Body}");
+        Notes.QuickMemoWindow.Open();
+        await Task.Delay(300);
+        log.Add($"draft is back: {Find<Notes.QuickMemoWindow>()!.GetVisualDescendants().OfType<TextBox>().First().Text}");
+        App.Companion.Toggle();
+        await Task.Delay(300);
+        log.Add($"hiding the pet closes the panel: {!Notes.QuickMemoWindow.IsOpen}");
+        App.Companion.Toggle();
+
+        var board = Find<Notes.NoteBoardWindow>()!;
+        foreach (var (name, mode, palette, scale, lang, width) in new[] { ("light", ThemeMode.Light, ColorPalette.Saturn, 1.0, AppLocale.Korean, 860.0), ("dark", ThemeMode.Dark, ColorPalette.Saturn, 1.0, AppLocale.Korean, 860.0), ("dark-large-en-narrow", ThemeMode.Dark, ColorPalette.Rose, 1.3, AppLocale.English, 560.0), ("light-contrast", ThemeMode.Light, ColorPalette.HighContrast, 1.0, AppLocale.Korean, 860.0) })
+        {
+            App.Settings.Update(x => (x with { Theme = mode, Palette = palette, Locale = lang }).WithTextScale(scale));
+            board.Width = width;
+            await Task.Delay(700);
+            Save(board, Path.Combine(dir, $"notes-board-{name}.png"));
+            Notes.QuickMemoWindow.Open();
+            await Task.Delay(400);
+            Save(Find<Notes.QuickMemoWindow>()!, Path.Combine(dir, $"notes-panel-{name}.png"));
+            Notes.QuickMemoWindow.CloseIfOpen();
+            Notes.NoteEditDialog.Open(board, book.NextAlarm()!.Id);
+            await Task.Delay(400);
+            Save(Find<Notes.NoteEditDialog>()!, Path.Combine(dir, $"notes-edit-{name}.png"));
+            Find<Notes.NoteEditDialog>()!.Close();
+            await Task.Delay(200);
+        }
+
+        // 알람: 지난 시각으로 맞추면 바로 울린다. 미루면 10분 뒤로, 지우면 말풍선도 사라진다.
+        App.Settings.Update(x => (x with { Theme = ThemeMode.Light, Palette = ColorPalette.Saturn, Locale = AppLocale.Korean }).WithTextScale(1));
+        for (var i = 0; i < 50 && !pet.CanTalk; i++) await Task.Delay(200);
+        await book.AddAsync("물 마시기", book.Now.AddMinutes(-1));
+        await Task.Delay(600);
+        if (Find<Pet.PetBubble>() is { } ring)
+        {
+            Save(ring, Path.Combine(dir, "notes-alarm.png"));
+            ring.Finish(0);
+            await Task.Delay(300);
+            var water = book.All.First(n => n.Body == "물 마시기");
+            log.Add($"snoozed: {(water.RemindAt - book.Now)?.TotalMinutes:0} min, bubble gone: {!Pet.PetBubble.IsShowing}");
+            await book.SetAlarmAsync(water.Id, book.Now.AddMinutes(-1));
+            await Task.Delay(500);
+            log.Add($"rings again: {Pet.PetBubble.IsShowing}");
+            board.Activate();
+            Notes.NoteEditDialog.Open(board, water.Id);   // 고치는 사이에 확인한 알람이 저장할 때 되살아나지 않는다
+            await Task.Delay(400);
+            var edit = Find<Notes.NoteEditDialog>()!;
+            Find<Pet.PetBubble>()?.Finish(1);
+            await Task.Delay(200);
+            var editor = edit.GetVisualDescendants().OfType<TextBox>().First();
+            editor.Text = "물 두 잔";
+            editor.RaiseEvent(new Avalonia.Input.KeyEventArgs { RoutedEvent = Avalonia.Input.InputElement.KeyDownEvent, Key = Avalonia.Input.Key.S, KeyModifiers = OperatingSystem.IsMacOS() ? Avalonia.Input.KeyModifiers.Meta : Avalonia.Input.KeyModifiers.Control, Source = editor });
+            await Task.Delay(400);
+            water = book.Find(water.Id)!;
+            log.Add($"edit after confirming: {water.Body}, alarm={water.RemindAt?.ToString() ?? "none"}, closed={Find<Notes.NoteEditDialog>() == null}");
+            await book.SetAlarmAsync(water.Id, book.Now.AddMinutes(-1));
+            await Task.Delay(400);
+            await book.TrashAsync(water.Id);
+            await Task.Delay(300);
+            log.Add($"trashing stops it: {!Pet.PetBubble.IsShowing}");
+        }
+        else log.Add("ALARM DID NOT RING");
+        board.Close();
+        App.Settings.Update(x => x with { PetEnabled = false, PetKind = Domain.Pet.PetKind.Bean });
+        await File.WriteAllLinesAsync(Path.Combine(dir, "notes.txt"), log);
+    }
+
     /// <summary>펫 위의 새 버전 말풍선: 떠 있는 동안 펫이 멈추는지, 옮기면 따라가는지, 위에 자리가 없으면 아래로 가는지, 펫이 숨으면 닫히는지.</summary>
     static async Task BubbleShotsAsync(string dir, Pet.PetWindow pet, List<string> log)
     {
         for (var i = 0; i < 50 && !pet.CanTalk; i++) await Task.Delay(200);
-        var bubble = new Updates.UpdateBubble(pet, Strings.Current.UpdateBubble("0.12.0"));
+        var bubble = new Pet.PetBubble(pet, "download", Strings.Current.UpdateBubble("0.12.0"), [Strings.Current.UpdateDetails], Strings.Current.UpdateLater);
         var answer = bubble.AskAsync();
         await Task.Delay(500);
         void Note(string step) => log.Add($"bubble {step}: {bubble.Position} size={bubble.Bounds.Size} pet={pet.Position}");
@@ -280,8 +447,12 @@ static class Snapshot
     {
         var scale = w.RenderScaling;
         var size = new PixelSize(Math.Max(1, (int)(w.Bounds.Width * scale)), Math.Max(1, (int)(w.Bounds.Height * scale)));
+        // 그림자가 있는 Border 안의 내용은 RenderTargetBitmap 이 배율을 두 번 곱해 그린다(화면은 정상) — 찍는 동안만 그림자를 뺀다.
+        var shadows = w.GetVisualDescendants().OfType<Border>().Where(b => b.BoxShadow.Count > 0).Select(b => (Border: b, b.BoxShadow)).ToList();
+        foreach (var (border, _) in shadows) border.BoxShadow = default;
         using var bmp = new RenderTargetBitmap(size, new Vector(96 * scale, 96 * scale));
         bmp.Render(w);
         bmp.Save(path);
+        foreach (var (border, shadow) in shadows) border.BoxShadow = shadow;
     }
 }

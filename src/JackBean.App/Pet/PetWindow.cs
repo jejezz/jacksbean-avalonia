@@ -8,6 +8,7 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using JackBean.App.Notes;
 using JackBean.App.Views;
 using JackBean.Domain;
 using JackBean.Domain.Dock;
@@ -35,17 +36,22 @@ internal sealed class PetWindow : Window
     private readonly IDesktopWindows _windows = DesktopWindowSources.Create();
     private readonly SystemVitals _vitals = new();
     private TimeSpan _last, _windowsAt = TimeSpan.MinValue, _vitalsAt = TimeSpan.MinValue;
-    private bool _reading, _placed, _talking;
+    private bool _reading, _placed;
+    private int _talking;   // 붙어 있는 말풍선·메모 칸의 수
 
-    private readonly MenuItem _home = new(), _settings = new(), _about = new(), _change = new(), _pin = new(), _roam = new() { ToggleType = MenuItemToggleType.Radio }, _stay = new(), _hide = new(), _quit = new();
+    private readonly MenuItem _memo = new(), _board = new(), _home = new(), _settings = new(), _about = new(), _change = new(), _pin = new(), _roam = new() { ToggleType = MenuItemToggleType.Radio }, _stay = new(), _hide = new(), _quit = new();
 
     private readonly Dictionary<int, MenuItem> _pinTimes = AppSettings.PetPinChoices.ToDictionary(m => m, _ => new MenuItem { ToggleType = MenuItemToggleType.Radio });
     private readonly Dictionary<PetKind, MenuItem> _kinds = Enum.GetValues<PetKind>().ToDictionary(k => k, _ => new MenuItem { ToggleType = MenuItemToggleType.Radio });
 
-    // 누르는 중: 잡은 곳(화면 좌표)과 그때 발에서 떨어진 거리. 조금이라도 끌면 집어 든 것이고, 그대로 떼면 쓰다듬은 것이다.
+    // 누르는 중: 잡은 곳(화면 좌표)과 그때 발에서 떨어진 거리. 조금이라도 끌면 집어 든 것이고, 그대로 떼면 누른 것이다.
     private PixelPoint? _pressed;
     private Vector _grip;
     private bool _grabbed;
+    private int _clicks;
+    /// <summary>한 번 누르면 메모 칸 — 두 번 누르기(메모 보드)일 수 있어 잠깐 기다린다.</summary>
+    private readonly DispatcherTimer _click = new() { Interval = TimeSpan.FromMilliseconds(250) };
+    private readonly PetRub _rub = new();
     private readonly Queue<(TimeSpan At, PixelPoint Point)> _trail = new();
 
     /// <param name="serve">파일을 받았다: 독이 설 자리와 경로.</param>
@@ -67,9 +73,10 @@ internal sealed class PetWindow : Window
         _timer.Tick += (_, _) => Tick();
         _sprite.PointerPressed += OnPressed;
         _sprite.PointerMoved += OnMoved;
-        _sprite.PointerReleased += (_, e) => { if (e.InitialPressMouseButton == MouseButton.Left) LetGo(); };
+        _sprite.PointerReleased += (_, e) => { if (e.InitialPressMouseButton == MouseButton.Left) LetGo(clicked: true); };
         _sprite.PointerCaptureLost += (_, _) => LetGo();
-        _sprite.DoubleTapped += (_, _) => App.OpenHome();
+        _sprite.PointerExited += (_, _) => _rub.Reset();
+        _click.Tick += (_, _) => { _click.Stop(); QuickMemoWindow.Toggle(); };
 
         DragDrop.SetAllowDrop(this, true);
         AddHandler(DragDrop.DragEnterEvent, (_, _) => _brain.OfferFood(true));
@@ -77,12 +84,14 @@ internal sealed class PetWindow : Window
         AddHandler(DragDrop.DragLeaveEvent, (_, _) => _brain.OfferFood(false));
         AddHandler(DragDrop.DropEvent, OnDrop);
 
-        ContextMenu = new ContextMenu { ItemsSource = new[] { _change, _pin, _home, _settings, _about, _stay, _hide, _quit } };
+        ContextMenu = new ContextMenu { ItemsSource = new[] { _memo, _board, _change, _pin, _home, _settings, _about, _stay, _hide, _quit } };
         _change.ItemsSource = _kinds.Values;
         foreach (var (kind, item) in _kinds) item.Click += (_, _) => App.Settings.Update(x => x with { PetKind = kind });
         _pin.ItemsSource = _pinTimes.Values.Append(_roam);
         foreach (var (minutes, item) in _pinTimes) item.Click += (_, _) => App.Settings.Update(x => x.PinPet(minutes, DateTimeOffset.Now));
         _roam.Click += (_, _) => App.Settings.Update(x => x.UnpinPet());
+        _memo.Click += (_, _) => QuickMemoWindow.Open();
+        _board.Click += (_, _) => NoteBoardWindow.Open();
         _home.Click += (_, _) => App.OpenHome();
         _settings.Click += (_, _) => SettingsWindow.Open(this);
         _about.Click += (_, _) => Dialogs.AboutDialog.Open(this);
@@ -105,6 +114,8 @@ internal sealed class PetWindow : Window
         _pin.Header = s.PetMenuPin;
         foreach (var (minutes, item) in _pinTimes) item.Header = s.PetPinTime(minutes);
         _roam.Header = s.DockMenuUsePet;
+        _memo.Header = s.BoardNew;
+        _board.Header = s.BoardTitle;
         _home.Header = s.DockMenuOpenWindow;
         _settings.Header = s.SettingsTooltip;
         _about.Header = s.AboutTooltip;
@@ -129,7 +140,7 @@ internal sealed class PetWindow : Window
         foreach (var (minutes, item) in _pinTimes) item.IsChecked = pinned && minutes == settings.PetPinMinutes;
         _roam.IsChecked = !pinned;
         PlaceFirst();
-        _brain.Pin(pinned || _talking);
+        _brain.Pin(pinned || _talking > 0);
         if (!pinned || _grabbed) return;   // 끄는 중이면 놓을 때 적는다
         if (spot is null) KeepSpot(); else StandAt(spot);
     }
@@ -138,12 +149,17 @@ internal sealed class PetWindow : Window
     public bool CanTalk => IsVisible && !_grabbed && ContextMenu?.IsOpen != true && OwnedWindows.Count == 0
         && _brain.Action is not (PetAction.Jump or PetAction.Fall or PetAction.Held or PetAction.Eat);
 
-    /// <summary>머리 위에 말풍선이 떠 있는 동안 제자리에 머문다. 사용자가 고른 "가만히 있기" 설정은 건드리지 않는다.</summary>
+    /// <summary>머리 위에 말풍선이나 옆에 메모 칸이 떠 있는 동안(둘이 겹치기도 한다) 제자리에 머문다. 사용자가 고른 "가만히 있기" 설정은 건드리지 않는다.</summary>
     public void Talk(bool talking)
     {
-        _talking = talking;
-        _brain.Pin(talking || App.Settings.Value.PetPinned);
+        _talking += talking ? 1 : -1;
+        _brain.Pin(_talking > 0 || App.Settings.Value.PetPinned);
     }
+
+    public PetAction Action => _brain.Action;
+
+    /// <summary>쓰다듬었거나 메모를 맡겼다 — 기뻐한다.</summary>
+    public void BePetted() => _brain.Pet();
 
     private void KeepSpot()
     {
@@ -185,6 +201,7 @@ internal sealed class PetWindow : Window
     public void Vanish()
     {
         _timer.Stop();
+        _click.Stop();
         LetGo();
         _brain.OfferFood(false);
         Hide();
@@ -252,6 +269,8 @@ internal sealed class PetWindow : Window
     {
         if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
         var at = this.PointToScreen(e.GetPosition(this));
+        _clicks = e.ClickCount;
+        _rub.Reset();
         _pressed = at;
         _grip = new Vector(_brain.X - at.X, _brain.Y - at.Y);
         _trail.Clear();
@@ -260,8 +279,12 @@ internal sealed class PetWindow : Window
 
     private void OnMoved(object? sender, PointerEventArgs e)
     {
-        if (_pressed is not { } start) return;
         var at = this.PointToScreen(e.GetPosition(this));
+        if (_pressed is not { } start)
+        {
+            if (_rub.Move(at.X / DesktopScaling, _clock.Elapsed.TotalSeconds)) _brain.Pet();   // 화면 좌표라 펫이 걸어가도 커서의 움직임만 센다
+            return;
+        }
         if (!_grabbed)
         {
             var moved = at - start;
@@ -275,11 +298,18 @@ internal sealed class PetWindow : Window
         while (_trail.Count > 0 && _clock.Elapsed - _trail.Peek().At > TimeSpan.FromMilliseconds(100)) _trail.Dequeue();
     }
 
-    private void LetGo()
+    private void LetGo(bool clicked = false)
     {
         if (_pressed is null) return;
         _pressed = null;
-        if (!_grabbed) { _brain.Pet(); return; }
+        if (!_grabbed)
+        {
+            if (!clicked) return;
+            _click.Stop();
+            if (_clicks == 1) _click.Start();
+            else if (_clicks == 2) { QuickMemoWindow.CloseIfOpen(); NoteBoardWindow.Open(); }
+            return;
+        }
         _grabbed = false;
         // 마지막 0.1초의 움직임으로 던진다. 멈췄다가 놓으면 그대로 떨어진다.
         while (_trail.Count > 0 && _clock.Elapsed - _trail.Peek().At > TimeSpan.FromMilliseconds(100)) _trail.Dequeue();

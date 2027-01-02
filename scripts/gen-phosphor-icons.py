@@ -77,6 +77,12 @@ ICONS = {
     "terminal": ("terminal-window", "duotone"),
     "app": ("app-window", "duotone"),
     "arrow-right": ("arrow-right", "duotone"),
+    # 메모 칸·보드
+    "note": ("note-pencil", "duotone"),
+    "bell": ("bell", "duotone"),
+    "check-on": ("check-square", "duotone"),
+    "check-off": ("square", "duotone"),
+    "bookmark": ("bookmark-simple", "duotone"),
 }
 
 

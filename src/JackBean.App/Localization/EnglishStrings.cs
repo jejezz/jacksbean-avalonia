@@ -1,3 +1,4 @@
+using JackBean.Domain.Notes;
 using JackBean.Domain.Tips;
 using JackBean.Domain;
 
@@ -92,7 +93,7 @@ public sealed class EnglishStrings : IAppStrings
     public string DropKindMixed => "item";
     public string DropKindMissing => "missing item";
     public string DropSummary(string kind, int count) => $"{count} × {kind}";
-    public string DockMenuOpenWindow => "Open window";
+    public string DockMenuOpenWindow => "Rules and Apps";
     public string DockMenuQuit => "Quit";
     public string DockOpenedWith(string app) => $"→ {app}";
     public string DockOpenFailed(string error) => $"Couldn't open: {error}";
@@ -209,7 +210,7 @@ public sealed class EnglishStrings : IAppStrings
     public string SettingsHotkeyNote => "Works from any app. It won't turn on if another app already uses the same shortcut.";
     public string SettingsPet => "Screen pet";
     public string SettingsPetToggle => "Keep a pet on the screen";
-    public string SettingsPetNote => "It sits on the edges of open windows, runs and sweats when the CPU is busy, and naps when the battery is low. With Stay put on, it only sits and stands where it is, and stays wherever you drag it, until the time you choose runs out. Turn the pet off to keep the bean in one place as a dock. Dropping files works either way.";
+    public string SettingsPetNote => "Click it for a quick memo, double-click it for the memo board, and rub it with the cursor to pet it. It sits on the edges of open windows, runs and sweats when the CPU is busy, and naps when the battery is low. With Stay put on, it only sits and stands where it is, and stays wherever you drag it, until the time you choose runs out. Turn the pet off to keep the bean in one place as a dock. Dropping files works either way.";
     public string PetBean => "Bean";
     public string PetCat => "Tabby cat";
     public string PetBicolor => "Bicolor cat";
@@ -238,9 +239,10 @@ public sealed class EnglishStrings : IAppStrings
     public string Tip(TipId tip) => tip switch
     {
         TipId.DropOnBean => "Drag a file or folder onto the bean to open it in the right app.",
+        TipId.QuickMemo => "Click your pet to jot down a memo, or double-click it for the memo board. With the dock, both are in the right-click menu.",
         TipId.ChooseApp => "Link several apps to one kind of item, and you can pick one on the dock when you drop.",
         TipId.AlwaysOpen => "When picking an app on the dock, turn on Always Open This Way to skip the question next time.",
-        TipId.OpenHome => "Double-click the bean to open the home window, where you can see and edit rules and apps.",
+        TipId.OpenHome => "Right-click the bean or your pet and choose Rules and Apps to see and edit them.",
         TipId.HideDock => "Click the bean icon in the notification area to hide or show the dock.",
         _ => "Sign in to Google under Settings → Sync to keep your rules the same on other PCs.",
     };
@@ -505,4 +507,40 @@ public sealed class EnglishStrings : IAppStrings
     public string SettingsCodeRulesOpen => "Open the rules file";
     public string SettingsCodeRulesNote => "A JSON file that adds or overrides project types (the same id overrides a built-in rule). If it doesn't exist, an empty template is created and opened. Saved changes apply from the next analysis; invalid JSON is reported with the file path and line number.";
     public string SettingsCodeRulesFailed(string message) => $"Could not open the rules file: {message}";
+
+    // 메모 칸·보드·알람
+    public string NoteQuickTitle => "Quick memo";
+    public string NoteQuickHint => "What’s on your mind?";
+    public string NoteEmpty => "Write something first";
+    public string NoteSaveFailed(string error) => $"Couldn’t save the memo: {error}";
+    public string NoteSave => "Save";
+    public string NoteQuickKeys => "Enter to save · Shift+Enter for a new line";
+    public string NoteOpenBoard => "Open board";
+    public string NoteKept => "Got it!";
+    public string NoteNextAlarm(string when, string title) => $"Next alarm: {when} {title}";
+    public string NoteUntitled => "(No text)";
+    public string NoteEditTitle => "Edit memo";
+    public string NoteTrash => "Move to Trash";
+    public string NoteTrashed(string title) => $"Moved “{title}” to Trash";
+    public string NoteUnsavedTitle => "Save your changes?";
+    public string NoteUnsavedBody => "If you don’t save, the memo goes back to how it was.";
+    public string NoteDiscard => "Don’t Save";
+    public string AlarmLabel => "Alarm";
+    public string AlarmNone => "No alarm";
+    public string AlarmInAnHour => "In 1 hour";
+    public string AlarmThisEvening => "Today 6:00 PM";
+    public string AlarmTomorrowMorning => "Tomorrow 9:00 AM";
+    public string AlarmTime(DateTimeOffset at, DateTimeOffset now) => at.LocalDateTime is var t && (t.Date - now.LocalDateTime.Date).Days is var days
+        ? $"{(days == 0 ? "" : days == 1 ? "Tomorrow " : t.ToString("MMM d ", System.Globalization.CultureInfo.InvariantCulture))}{(t.Hour + 11) % 12 + 1}:{t.Minute:00} {(t.Hour < 12 ? "AM" : "PM")}" : "";
+    public string AlarmConfirm => "Done";
+    public string AlarmSnooze => "In 10 min";
+    public string BoardTitle => "Memo board";
+    public string BoardThisPcOnly => "Saved on this PC only";
+    public string BoardSearch => "Search memos";
+    public string BoardNew => "New memo";
+    public string BoardBookmark => "Bookmark";
+    public string BoardGroup(NoteGroup group) => group switch { NoteGroup.Bookmarks => "Bookmarks", NoteGroup.Today => "Today", NoteGroup.Yesterday => "Yesterday", NoteGroup.ThisWeek => "This week", _ => "Earlier" };
+    public string BoardNoMatch => "No matching memos";
+    public string BoardEmpty => "No memos yet";
+    public string BoardEmptyHint => "Click your pet or New memo to write one.";
 }

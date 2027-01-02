@@ -43,6 +43,8 @@ public partial class DockWindow : Window
     /// <summary>독과 목록을 둘 다 벗어나고 이만큼 지나면 닫는다(그 사이 돌아오면 그대로).</summary>
     private static readonly TimeSpan RecentLinger = TimeSpan.FromMilliseconds(300);
 
+    private readonly MenuItem MemoItem = new();
+    private readonly MenuItem BoardItem = new();
     private readonly MenuItem OpenWindowItem = new();
     private readonly MenuItem QuitItem = new();
     private readonly MenuItem HideItem = new();
@@ -125,8 +127,10 @@ public partial class DockWindow : Window
         _releaseWatch.Tick += (_, _) => OnReleaseWatch();
         _recentLingerTimer.Tick += (_, _) => { _recentLingerTimer.Stop(); if (!_pointerOverDock && _recent?.IsPointerInside != true) CloseRecent(); };
         DoubleTapped += (_, _) => OpenHome();
-        ContextMenu = new ContextMenu { ItemsSource = new[] { OpenWindowItem, SettingsItem, AboutItem, TipItem, PetItem, HideItem, QuitItem } };
+        ContextMenu = new ContextMenu { ItemsSource = new[] { MemoItem, BoardItem, OpenWindowItem, SettingsItem, AboutItem, TipItem, PetItem, HideItem, QuitItem } };
         ContextMenu.Opening += (_, _) => CloseRecent();
+        MemoItem.Click += (_, _) => Notes.QuickMemoWindow.Open();
+        BoardItem.Click += (_, _) => Notes.NoteBoardWindow.Open();
         OpenWindowItem.Click += (_, _) => OpenHome();
         QuitItem.Click += (_, _) => App.Quit();
         HideItem.Click += (_, _) => App.ToggleDock();
@@ -156,6 +160,8 @@ public partial class DockWindow : Window
 
     private void UpdateMenuText()
     {
+        MemoItem.Header = Strings.Current.BoardNew;
+        BoardItem.Header = Strings.Current.BoardTitle;
         OpenWindowItem.Header = Strings.Current.DockMenuOpenWindow;
         SettingsItem.Header = Strings.Current.SettingsTooltip;
         AboutItem.Header = Strings.Current.AboutTooltip;

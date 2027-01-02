@@ -118,6 +118,23 @@
             <Setter Property="BorderBrush" Value="{DynamicResource AppStrokeStrong}" />
         </Style>
 
+        <!-- 메모 보드의 카드: 누르면 고친다 -->
+        <Style Selector="Button.notecard">
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Padding" Value="14,8,8,12" />
+            <Setter Property="Background" Value="{DynamicResource AppSurface}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AppStroke}" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Top" />
+        </Style>
+        <Style Selector="Button.notecard:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.notecard:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource AppSurface}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AppPrimary}" />
+        </Style>
+
         <!-- 설정 창 -->
         <Style Selector="ToggleButton.nav">
             <Setter Property="local:UiScale.Enabled" Value="True" />

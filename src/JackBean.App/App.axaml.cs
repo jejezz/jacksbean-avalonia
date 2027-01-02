@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
+using JackBean.App.Notes;
 using JackBean.App.Notifications;
 using JackBean.App.Pet;
 using JackBean.App.Tools;
@@ -19,6 +20,7 @@ using JackBean.Services;
 using JackBean.Services.DragWatch;
 using JackBean.Services.GitHub;
 using JackBean.Services.Google;
+using JackBean.Services.Notes;
 using JackBean.Services.Recent;
 using JackBean.Services.Startup;
 using JackBean.Services.Sync;
@@ -45,6 +47,9 @@ public partial class App : Application
 
     /// <summary>최근 작업(독 알약에 마우스를 올리면 보이는 목록). 이 PC 전용, 설정과 같은 폴더의 `recent.json`.</summary>
     internal static RecentStore Recent { get; private set; } = null!;
+
+    /// <summary>메모. 지금은 이 PC 의 데이터 폴더(`memo`)에만 있고 Drive 와 맞추지 않는다.</summary>
+    internal static NoteBook Notes { get; private set; } = null!;
 
     /// <summary>설정에서 켜야 쓰는 선택 도구(VS Code 프로필)를 꺼 둔 상태라 목록에서 숨길 앱인가.</summary>
     internal static bool IsHiddenApp(string id) => id == VsCodeProfileTool.ToolId && !Settings.Value.VsCodeProfileEnabled;
@@ -82,6 +87,7 @@ public partial class App : Application
     internal static event Action? SyncChanged;
 
     private TrayService? _tray;
+    private AlarmBell? _alarms;
     private IDragWatcher? _dragWatch;
 
     /// <summary>업데이트 확인·설치. 서버 주소가 없는 빌드(<c>-p:AppUpdateServer=</c>)나 로컬 빌드는 null.</summary>
@@ -116,6 +122,7 @@ public partial class App : Application
         Drive = new DriveSyncService(Settings, Tokens(TokenStores.Google), PolicyStore, syncDirectory, new GoogleClient(AppIdentity.GoogleClientId, AppIdentity.GoogleClientSecret), AppVersion.Version);
         Migration = new GitHubMigration(Settings, Tokens(TokenStores.GitHub), PolicyStore, syncDirectory, AppVersion.Version, Drive);
         Startup = StartupRegistrations.Create(AppIdentity.FileName, AppIdentity.Id, AppIdentity.DisplayName, LaunchCommand.Current().WithAutostart());
+        Notes = new NoteBook(new NoteStore(NotesPaths.In(PolicyStore.Directory), new NoteGate()));
         Recent = new RecentStore(PolicyStore.Directory);
         Settings.Changed += st => { if (!st.RecentHistory) _ = Recent.ClearAsync(); };   // 끄면 기록을 지운다
         Tools = new ToolRegistry();
@@ -150,6 +157,8 @@ public partial class App : Application
             if (snapshot) Settings.Update(x => x with { PetEnabled = false });   // 창 사진은 가만히 있는 독을 기준으로 찍는다
             var companion = Companion = new Companion(dock);
             companion.Start();
+            _alarms = new AlarmBell(Notes, companion);
+            _ = Notes.LoadAsync();
             // 두 번째 실행(보이기)과 설치 프로그램의 종료 요청(`--quit`)을 받는다.
             SingleInstance.Listen(
                 () => Dispatcher.UIThread.Post(companion.EnsureVisible),
@@ -177,11 +186,12 @@ public partial class App : Application
             Updates?.StartAutomaticCheck();
             desktop.Exit += (_, _) => { _dragWatch?.Dispose(); Hotkeys.Dispose(); _tray?.Dispose(); Settings.Dispose(); }; // 종료할 때 단축키를 풀고 마지막 변경까지 저장
 
-            // 확인용 인자: `--home` `--settings` `--about` 으로 그 창도 함께 띄운다.
+            // 확인용 인자: `--home` `--board` `--settings` `--about` 으로 그 창도 함께 띄운다.
             foreach (var arg in desktop.Args ?? [])
                 switch (arg)
                 {
                     case "--home": OpenHome(); break;
+                    case "--board": NoteBoardWindow.Open(); break;
                     case "--settings": SettingsWindow.Open(companion.Anchor); break;
                     case "--about": Dialogs.AboutDialog.Open(companion.Anchor); break;
                 }

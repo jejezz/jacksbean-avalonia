@@ -7,11 +7,13 @@ public enum TipId
 {
     /// <summary>파일을 콩에 끌어다 놓으면 열린다 — 아직 한 번도 놓아 보지 않은 사용자에게만.</summary>
     DropOnBean,
+    /// <summary>펫을 누르면 메모 칸, 두 번 누르면 메모 보드.</summary>
+    QuickMemo,
     /// <summary>규칙에 앱이 여럿이면 독에서 고른다.</summary>
     ChooseApp,
     /// <summary>고를 때 "항상 이렇게 열기"로 규칙을 만든다.</summary>
     AlwaysOpen,
-    /// <summary>독을 더블클릭하면 홈 창(규칙·앱)이 열린다.</summary>
+    /// <summary>메뉴의 [규칙과 앱]으로 홈 창이 열린다.</summary>
     OpenHome,
     /// <summary>알림 영역 아이콘으로 독을 숨기고 다시 보인다.</summary>
     HideDock,
@@ -25,7 +27,7 @@ public enum TipId
 /// </summary>
 public static class StartupTips
 {
-    public static IReadOnlyList<TipId> Rotation { get; } = [TipId.ChooseApp, TipId.AlwaysOpen, TipId.OpenHome, TipId.HideDock, TipId.Sync];
+    public static IReadOnlyList<TipId> Rotation { get; } = [TipId.QuickMemo, TipId.ChooseApp, TipId.AlwaysOpen, TipId.OpenHome, TipId.HideDock, TipId.Sync];
 
     /// <summary>시작할 때 보일 팁과, 보인 뒤 저장할 설정(다음 차례). 보이지 않으면 null.</summary>
     /// <param name="autostart">로그인할 때 자동으로 시작했다(`--autostart`) — 부팅할 때마다 뜨면 귀찮다.</param>

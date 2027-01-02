@@ -52,6 +52,9 @@ public sealed partial record Note
         return text.Length <= max ? text.ToString() : text.ToString(0, max).TrimEnd() + "…";
     }
 
+    /// <summary>보드 카드에 보일 제목 아래의 글 줄들. 줄바꿈과 체크 표시(☐ ☑)를 살린다.</summary>
+    public IReadOnlyList<string> Preview(int lines) => [.. TextLines().Skip(1).Select(Plain).Where(l => l.Length > 0).Take(lines)];
+
     /// <summary>본문이 처음 참조하는 첨부 이미지의 파일 이름(카드 표지). 없으면 null.</summary>
     public string? CoverAsset => ImageRef().Match(Body) is { Success: true } m ? Uri.UnescapeDataString(m.Groups[1].Value) : null;
 

@@ -1,3 +1,4 @@
+using JackBean.Domain.Notes;
 using JackBean.Domain.Tips;
 using JackBean.Domain;
 
@@ -93,7 +94,7 @@ public sealed class KoreanStrings : IAppStrings
     public string DropKindMixed => "항목";
     public string DropKindMissing => "찾을 수 없는 항목";
     public string DropSummary(string kind, int count) => $"{kind} {count}개";
-    public string DockMenuOpenWindow => "창 열기";
+    public string DockMenuOpenWindow => "규칙과 앱";
     public string DockMenuQuit => "종료";
     public string DockOpenedWith(string app) => $"→ {app}";
     public string DockOpenFailed(string error) => $"열지 못했습니다: {error}";
@@ -210,7 +211,7 @@ public sealed class KoreanStrings : IAppStrings
     public string SettingsHotkeyNote => "어느 앱에 있어도 눌립니다. 다른 앱이 같은 단축키를 쓰고 있으면 켜지지 않습니다.";
     public string SettingsPet => "화면 펫";
     public string SettingsPetToggle => "화면에 펫 두기";
-    public string SettingsPetNote => "열린 창의 가장자리에 앉고, CPU 가 바쁘면 땀 흘리며 뛰고, 배터리가 적으면 잡니다. 가만히 있기를 켜면 지금 자리에서 앉았다 섰다만 하고, 끌어다 놓은 곳에 그대로 머뭅니다. 정한 시간이 지나면 다시 돌아다닙니다. 펫을 끄면 콩이 한자리에 떠 있는 독으로 돌아갑니다. 파일을 놓아 여는 것은 어느 쪽이든 됩니다.";
+    public string SettingsPetNote => "누르면 메모 칸, 두 번 누르면 메모 보드가 열리고, 커서로 문지르면 좋아합니다. 열린 창의 가장자리에 앉고, CPU 가 바쁘면 땀 흘리며 뛰고, 배터리가 적으면 잡니다. 가만히 있기를 켜면 지금 자리에서 앉았다 섰다만 하고, 끌어다 놓은 곳에 그대로 머뭅니다. 정한 시간이 지나면 다시 돌아다닙니다. 펫을 끄면 콩이 한자리에 떠 있는 독으로 돌아갑니다. 파일을 놓아 여는 것은 어느 쪽이든 됩니다.";
     public string PetBean => "콩";
     public string PetCat => "줄무늬 고양이";
     public string PetBicolor => "얼룩 고양이";
@@ -239,9 +240,10 @@ public sealed class KoreanStrings : IAppStrings
     public string Tip(TipId tip) => tip switch
     {
         TipId.DropOnBean => "파일이나 폴더를 콩에 끌어다 놓으면 알맞은 앱으로 열립니다.",
+        TipId.QuickMemo => "펫을 누르면 바로 메모를 적을 수 있고, 두 번 누르면 메모 보드가 열립니다. 독일 때는 오른쪽 단추 메뉴에 있습니다.",
         TipId.ChooseApp => "한 종류에 앱을 여러 개 연결해 두면, 놓을 때 독에서 고를 수 있습니다.",
         TipId.AlwaysOpen => "독에서 앱을 고를 때 [항상 이렇게 열기]를 켜면 다음부터는 바로 그 앱으로 열립니다.",
-        TipId.OpenHome => "콩을 더블클릭하면 규칙과 앱을 보고 고칠 수 있는 홈 창이 열립니다.",
+        TipId.OpenHome => "콩이나 펫을 오른쪽 단추로 눌러 [규칙과 앱]을 고르면 규칙과 앱을 보고 고칠 수 있습니다.",
         TipId.HideDock => "알림 영역의 콩 아이콘을 누르면 독을 숨기거나 다시 보일 수 있습니다.",
         _ => "설정의 [동기화]에서 Google 에 로그인하면 규칙을 다른 PC 와 맞출 수 있습니다.",
     };
@@ -506,4 +508,40 @@ public sealed class KoreanStrings : IAppStrings
     public string SettingsCodeRulesOpen => "규칙 파일 열기";
     public string SettingsCodeRulesNote => "프로젝트 유형을 더하거나 바꾸는 JSON 파일입니다(같은 id 는 기본 규칙을 덮어씁니다). 없으면 빈 틀을 만들어 엽니다. 저장하면 다음 분석부터 적용되고, 잘못된 JSON 이면 분석이 파일 경로와 줄 번호를 알려 줍니다.";
     public string SettingsCodeRulesFailed(string message) => $"규칙 파일을 열지 못했습니다: {message}";
+
+    // 메모 칸·보드·알람
+    public string NoteQuickTitle => "빠른 메모";
+    public string NoteQuickHint => "무엇을 적어 둘까요?";
+    public string NoteEmpty => "메모를 먼저 적어 주세요";
+    public string NoteSaveFailed(string error) => $"메모를 저장하지 못했습니다: {error}";
+    public string NoteSave => "저장";
+    public string NoteQuickKeys => "Enter 저장 · Shift+Enter 줄바꿈";
+    public string NoteOpenBoard => "보드 열기";
+    public string NoteKept => "잘 넣어 뒀어요";
+    public string NoteNextAlarm(string when, string title) => $"다음 알람: {when} {title}";
+    public string NoteUntitled => "(글 없음)";
+    public string NoteEditTitle => "메모 고치기";
+    public string NoteTrash => "휴지통으로";
+    public string NoteTrashed(string title) => $"‘{title}’ 메모를 휴지통으로 옮겼습니다";
+    public string NoteUnsavedTitle => "고친 글을 저장할까요?";
+    public string NoteUnsavedBody => "저장하지 않으면 고치기 전의 메모로 돌아갑니다.";
+    public string NoteDiscard => "저장 안 함";
+    public string AlarmLabel => "알람";
+    public string AlarmNone => "알람 없음";
+    public string AlarmInAnHour => "1시간 뒤";
+    public string AlarmThisEvening => "오늘 오후 6:00";
+    public string AlarmTomorrowMorning => "내일 오전 9:00";
+    public string AlarmTime(DateTimeOffset at, DateTimeOffset now) => at.LocalDateTime is var t && (t.Date - now.LocalDateTime.Date).Days is var days
+        ? $"{(days == 0 ? "" : days == 1 ? "내일 " : $"{t.Month}월 {t.Day}일 ")}{(t.Hour < 12 ? "오전" : "오후")} {(t.Hour + 11) % 12 + 1}:{t.Minute:00}" : "";
+    public string AlarmConfirm => "확인";
+    public string AlarmSnooze => "10분 뒤";
+    public string BoardTitle => "메모 보드";
+    public string BoardThisPcOnly => "이 PC에만 저장";
+    public string BoardSearch => "메모 검색";
+    public string BoardNew => "새 메모";
+    public string BoardBookmark => "북마크";
+    public string BoardGroup(NoteGroup group) => group switch { NoteGroup.Bookmarks => "북마크", NoteGroup.Today => "오늘", NoteGroup.Yesterday => "어제", NoteGroup.ThisWeek => "이번 주", _ => "이전" };
+    public string BoardNoMatch => "찾는 메모가 없습니다";
+    public string BoardEmpty => "아직 메모가 없습니다";
+    public string BoardEmptyHint => "펫을 누르거나 [새 메모]를 누르면 바로 적을 수 있습니다.";
 }

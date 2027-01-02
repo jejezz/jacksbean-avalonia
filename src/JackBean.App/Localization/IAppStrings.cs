@@ -1,3 +1,4 @@
+using JackBean.Domain.Notes;
 using JackBean.Domain.Tips;
 namespace JackBean.App.Localization;
 
@@ -483,4 +484,41 @@ public interface IAppStrings
     string SettingsCodeRulesOpen { get; }
     string SettingsCodeRulesNote { get; }
     string SettingsCodeRulesFailed(string message);
+
+    // 메모 칸·보드·알람
+    string NoteQuickTitle { get; }
+    string NoteQuickHint { get; }
+    string NoteEmpty { get; }
+    string NoteSaveFailed(string error);
+    string NoteSave { get; }
+    string NoteQuickKeys { get; }
+    string NoteOpenBoard { get; }
+    /// <summary>저장한 뒤 펫이 하는 말.</summary>
+    string NoteKept { get; }
+    string NoteNextAlarm(string when, string title);
+    string NoteUntitled { get; }
+    string NoteEditTitle { get; }
+    string NoteTrash { get; }
+    string NoteTrashed(string title);
+    string NoteUnsavedTitle { get; }
+    string NoteUnsavedBody { get; }
+    string NoteDiscard { get; }
+    string AlarmLabel { get; }
+    string AlarmNone { get; }
+    string AlarmInAnHour { get; }
+    string AlarmThisEvening { get; }
+    string AlarmTomorrowMorning { get; }
+    /// <summary>알람 시각. 오늘이면 시각만, 내일이면 "내일", 그 밖에는 날짜를 붙인다.</summary>
+    string AlarmTime(DateTimeOffset at, DateTimeOffset now);
+    string AlarmConfirm { get; }
+    string AlarmSnooze { get; }
+    string BoardTitle { get; }
+    string BoardThisPcOnly { get; }
+    string BoardSearch { get; }
+    string BoardNew { get; }
+    string BoardBookmark { get; }
+    string BoardGroup(NoteGroup group);
+    string BoardNoMatch { get; }
+    string BoardEmpty { get; }
+    string BoardEmptyHint { get; }
 }

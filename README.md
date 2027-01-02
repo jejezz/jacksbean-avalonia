@@ -47,6 +47,8 @@ Download the file for your OS from the [latest release](https://github.com/jejez
 
 Check a download with `SHA256SUMS.txt`: `shasum -a 256 -c SHA256SUMS.txt --ignore-missing`.
 
+**Memos**: click your pet to jot something down and press Enter. Double-click it for the memo board, where you can search, bookmark and edit. Set an alarm and your pet reminds you. Memos stay on this PC. With the dock, use the right-click menu.
+
 **First run**: drop something on the dock (the small circle at the screen edge). Double-click it, or use the tray icon, to open the home window where rules and apps live. Your policy is a plain JSON file (`policy.<os>.json`) in the user data folder `JacksBean`.
 
 ## How it works

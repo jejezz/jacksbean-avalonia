@@ -92,7 +92,7 @@ public sealed class PetBrain(Random random)
         if (Pinned) Decide(); else Drop(vx, vy);
     }
 
-    /// <summary>쓰다듬었다(클릭).</summary>
+    /// <summary>쓰다듬었다(커서로 문지르기, <see cref="PetRub"/>).</summary>
     public void Pet()
     {
         if (_ground == null && !Pinned) return;

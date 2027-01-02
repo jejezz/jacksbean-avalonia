@@ -19,6 +19,8 @@ internal sealed class TrayService : IDisposable
     private readonly Companion _companion;
     private readonly TrayIcon _icon;
     private readonly NativeMenuItem _toggle = new();
+    private readonly NativeMenuItem _memo = new();
+    private readonly NativeMenuItem _board = new();
     private readonly NativeMenuItem _home = new();
     private readonly NativeMenuItem _settings = new();
     private readonly NativeMenuItem _about = new();
@@ -31,10 +33,12 @@ internal sealed class TrayService : IDisposable
         // 독과 같은 "새싹이 난 콩". 알림 영역에서는 작게 보이니 윤곽이 또렷한 이 그림을 쓴다.
         using var png = AssetLoader.Open(new Uri("avares://JacksBean/Assets/dock_icon.png"));
         _icon = new TrayIcon { Icon = new WindowIcon(png), ToolTipText = AppIdentity.DisplayName, IsVisible = true };
-        _icon.Menu = new NativeMenu { _toggle, new NativeMenuItemSeparator(), _home, _settings, _about, _tip, new NativeMenuItemSeparator(), _quit };
+        _icon.Menu = new NativeMenu { _toggle, new NativeMenuItemSeparator(), _memo, _board, _home, _settings, _about, _tip, new NativeMenuItemSeparator(), _quit };
         _icon.Clicked += (_, _) => Dispatcher.UIThread.Post(App.ToggleDock);
 
         _toggle.Click += (_, _) => App.ToggleDock();
+        _memo.Click += (_, _) => Notes.QuickMemoWindow.Open();
+        _board.Click += (_, _) => Notes.NoteBoardWindow.Open();
         _home.Click += (_, _) => App.OpenHome();
         _settings.Click += (_, _) => SettingsWindow.Open(_companion.Anchor);
         _about.Click += (_, _) => Dialogs.AboutDialog.Open(_companion.Anchor);
@@ -57,6 +61,8 @@ internal sealed class TrayService : IDisposable
             (false, false) => s.TrayHideDock,
             _ => s.TrayShowDock,
         };
+        _memo.Header = s.BoardNew;
+        _board.Header = s.BoardTitle;
         _home.Header = s.DockMenuOpenWindow;
         _settings.Header = s.SettingsTooltip;
         _about.Header = s.AboutTooltip;
