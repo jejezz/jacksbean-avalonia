@@ -118,6 +118,15 @@
             <Setter Property="BorderBrush" Value="{DynamicResource AppStrokeStrong}" />
         </Style>
 
+        <!-- 입력칸과 고르는 칸: 카드·대화상자와 같은 둥근 12. 체크 상자까지 둥글어지므로 ControlCornerRadius 는 바꾸지 않는다 -->
+        <Style Selector="TextBox, ComboBox, NumericUpDown, AutoCompleteBox">
+            <Setter Property="CornerRadius" Value="12" />
+        </Style>
+
+        <Style Selector="TextBox[AcceptsReturn=False]">
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+
         <!-- 메모 보드의 카드: 누르면 고친다 -->
         <!-- Fluent 는 입력칸의 안내 글을 반투명으로 그린다 — 메모에서는 또렷하게. -->
         <Style Selector="TextBox.memobox /template/ TextBlock"><Setter Property="Opacity" Value="1" /></Style>
@@ -233,7 +242,7 @@
             <Setter Property="Foreground" Value="{DynamicResource AppTextHi}" />
         </Style>
         <Style Selector="Button.picker">
-            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="CornerRadius" Value="12" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="BorderBrush" Value="{DynamicResource AppStrokeStrong}" />
@@ -241,7 +250,7 @@
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         </Style>
         <Style Selector="Border.pathbox">
-            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="CornerRadius" Value="12" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="BorderBrush" Value="{DynamicResource AppStroke}" />
             <Setter Property="Padding" Value="12,0" />

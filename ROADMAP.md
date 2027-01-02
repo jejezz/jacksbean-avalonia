@@ -118,6 +118,7 @@
 - [x] 메모 칸(펫 누르기), 메모 보드(두 번 누르기), 기본 알람 — 이 PC 에만 저장
 - [x] 키워드(저절로 + 고치기), 적는 동안 비슷한 메모에 이어 쓰기, 나이 색 발자국
 - [x] Drive 연결: Notes2Hub 의 Google 클라이언트 값을 빌드에 넣고 `NotesSync` 를 잇기, 저절로 맞추기(기본 꺼짐), 이 PC 의 Notes2Hub 메모 가져오기 — 가짜 서버로만 시험
+- [x] 데스크톱의 이름과 아이콘을 Memopaw 로(메모 뒤의 고양이, `tool/icon/make_memopaw_icon.py`), 둥근 입력칸, 단추의 발자국
 - [ ] 릴리스 전에: 실제 계정으로 폰과 주고받기 확인, GitHub Actions 비밀 `NOTES_DART_DEFINES_LOCAL_JSON` 등록(없으면 릴리스 빌드가 멈춘다), 공개된 개인정보처리방침 고치기(`introduce-public-repos`)
 - [ ] 휴지통 화면(30일 뒤 비우기), 알람 시각 직접 고르기, 이미지, 버전 기록, 메모 링크
 - [ ] 폰 앱 안의 펫(`notes2hub-flutter`)

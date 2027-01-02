@@ -21,7 +21,8 @@ Flutter 판(`jacksbean-flutter`, 개발 종료)에서 C#/Avalonia(.NET 10)로 �
 - 이 앱의 분류: **A** 정보·확인/취소·메시지·텍스트 입력·GitHub 로그인/저장소·업데이트 안내/진행/확인 중 → 전부 `DialogBase`(`WindowDecorations=None`, 작업 표시줄 없음, 소유 창 가운데, 앱이 그린 둥근 테두리 `Border.dialogframe`, 가로 최대 440 내외(GitHub 대화상자는 내용이 많아 520~600), Esc 로 닫기, 제목은 본문 첫 줄 한 곳). 새 대화상자는 `DialogBase` 를 쓰고 `Content` 에 본문만 넣는다. **`MaxWidth` 를 꼭 정한다**(없으면 가운데에서 벗어나 뜬다). 펫·독(항상 위)에 딸린 대화상자는 `DialogBase.ShowDialog` 가 띄우기 전에 항상 위로 맞춘다 — 안 그러면(뜬 뒤에 맞춰도 다른 앱이 앞에 있으면) 그 위의 대화상자가 뒤에 깔린다.
   **B** 설정·앱 편집·규칙 편집·텍스트 에디터·PDF/이미지/오디오/비디오/압축/VS Code 프로필 도구 창(부모를 막지 않고 따로 쓴다 — OS 타이틀바). **C** 홈 창. **D** 독·스낵바·최근 작업·트레이. **E** 라이선스(원래 부모 전체를 덮는 화면이어야 하나 지금은 B 형태의 별도 창 — 고치려면 정보 대화상자를 거치지 않는 라우트로).
 - **대화상자 위의 대화상자는 한 단계까지.** OS 창 안의 대화상자는 다시 A 규칙(창 안의 창 안의 OS 창을 만들지 않는다).
-- **단추(`App.axaml` 한 곳에서만 정의)**: 기본 `Button` = 보조 동작, 배경 없는 강조색 글자(회색 칩 금지). `Classes="accent"` = 주 동작, 강조색 채운 알약, 대화상자에 하나, **맨 오른쪽**. `accent danger` = 되돌릴 수 없는 파괴 동작(오류색 채움). `outlined` = 본문 안의 중요한 보조. 글자는 하는 일을 적는다("확인"보다 "저장"·"업데이트"). 단추 모양을 코드에서 따로 정하지 않는다.
+- **단추(`App.axaml` 한 곳에서만 정의)**: 기본 `Button` = 보조 동작, 배경 없는 강조색 글자(회색 칩 금지). `Classes="accent"` = 주 동작, 강조색 채운 알약, 대화상자에 하나, **맨 오른쪽**. `accent danger` = 되돌릴 수 없는 파괴 동작(오류색 채움). `outlined` = 본문 안의 중요한 보조. 글자는 하는 일을 적는다("확인"보다 "저장"·"업데이트"). 단추 모양을 코드에서 따로 정하지 않는다. 누르면 누른 자리에 **발자국**이 옅게 찍혔다 사라진다(`Icons/PawPrint`, 앱의 모든 단추에 한 번에 건다 — 단추마다 할 일은 없다).
+- **모서리**: 입력칸·고르는 칸·카드·대화상자는 모두 12, 단추는 알약(18), 아이콘 단추는 6. 입력칸은 `App.axaml` 의 `TextBox, ComboBox …` 스타일 한 곳에서 정한다(`ControlCornerRadius` 를 바꾸면 체크 상자까지 둥글어진다).
 
 ## 알림(스낵바)
 오류는 `Notifications/Snackbar.Error(메시지, 원문?)` 로 알린다(어느 스레드에서든). 독 옆에 뜨는 별도 창(`SnackbarWindow`)이 포커스를 가져가지 않고, 오류 10초·안내 4초 뒤 닫히며 마우스를 올려 두면 멈춘다. "복사"는 메시지+원문을 클립보드로 보낸다. 같은 알림이 3초 안에 또 오면 거른다(`Services/Notifications/NotificationGate`). UI 스레드의 처리되지 않은 예외도 여기로 온다(`App`). 독의 실행 실패·정책 경고·규칙 저장 실패가 연결되어 있다.
@@ -48,7 +49,7 @@ Flutter 판(`jacksbean-flutter`, 개발 종료)에서 C#/Avalonia(.NET 10)로 �
 
 ## 메모 (Memopaw 통합)
 **결정(2027-01-02)**: 이 앱과 폰 앱 `notes2hub-flutter` 의 이름을 **Memopaw** 로 합친다. 기능은 양쪽 다 그대로 두고, 데스크톱에는 메모를, 폰에는 앱 안에서 사는 펫을 더한다.
-데스크톱의 이름은 바꿨고(앱 ID 와 데이터 폴더는 유지) 아이콘은 시안을 고르는 중이다. 폰 앱은 아직 Notes2Hub 다. 순서: 저장·동기화(끝) → 펫을 누르면 뜨는 메모 칸·보드와 기본 알람(끝) → Drive 연결(끝, 실제 계정 확인은 남음) → 나머지(휴지통 화면·이미지·버전 기록·링크) → 폰의 펫 → 이름.
+데스크톱의 이름은 바꿨고(앱 ID 와 데이터 폴더는 유지) 아이콘도 바꿨다. 폰 앱은 아직 Notes2Hub 다. 순서: 저장·동기화(끝) → 펫을 누르면 뜨는 메모 칸·보드와 기본 알람(끝) → Drive 연결(끝, 실제 계정 확인은 남음) → 나머지(휴지통 화면·이미지·버전 기록·링크) → 폰의 펫 → 이름.
 - **메모 칸**(`App/Notes/QuickMemoWindow`): 펫을 한 번 누르면 옆에 뜬다(`SidePlacement` — 화면 가운데 쪽, 아래 끝 맞춤). Enter 저장(칸은 열어 둔다) · Shift+Enter 줄바꿈 · Esc·X·펫을 다시 눌러 닫기. 보드를 열면 어디서 열었든 칸은 닫힌다(`NoteBoardWindow.Open`). 다른 앱을 눌러도 닫지 않는다(보면서 옮겨 적게). 떠 있는 동안 펫은 멈춘다(`PetWindow.Talk` 는 말풍선과 겹칠 수 있어 수를 센다). 저장하지 않고 닫은 글은 초안으로 남는다. 한글 조합 중의 Enter 는 `MemoText.CommitAsync` 가 마지막 글자를 기다린다.
   적는 동안 비슷한 메모를 둘까지 보이고 [여기에 이어 쓰기]로 그 메모에 붙인다(같은 목록을 다시 만들지 않게).
 - **보드**(`NoteBoardWindow`, 펫 두 번 누르기 · 펫/독/트레이 메뉴 · 홈 창 앱 바 · `--board`): 적는 칸이 곧 찾는 칸이다 — 적으면 맞는 메모만 보이고 [여기에 이어 쓰기] 또는 [새로 저장](Enter). 그 아래 자주 쓰는 키워드 8개(누르면 모으기, 다시 누르면 풀기).
@@ -74,7 +75,7 @@ Flutter 판(`jacksbean-flutter`, 개발 종료)에서 C#/Avalonia(.NET 10)로 �
 펫(콩·줄무늬 고양이·얼룩 고양이·강아지·푸들 중 하나)이 독 대신 화면을 돌아다닌다: 창의 위쪽 가장자리에 앉고(다리를 늘어뜨린다), 창을 옮기면 타고 가고, 닫거나 가리면 떨어진다. 독의 "콩에 놓아 열기"가 더블클릭보다 빠르지 않아 잘 안 쓰게 되어 장난감 쪽으로 바꿨다 — 파일 열기는 그대로 남겼다.
 - **구조**: `Domain/Pet`(순수 — `PetTerrain` 설 수 있는 선, `PetBrain` 움직임, `PetMoods` 기분) → `Services/Pet`(`IDesktopWindows` 창 자리, `SystemVitals` CPU·배터리) → `App/Pet`(`PetWindow` 96 DIP 창을 옮긴다, `PetSprite` 벡터 그림, `PetArt` 고양이·강아지 원본 SVG, `Companion` 펫·독 중 하나만 보이게).
   화면 전체를 덮는 투명 창은 쓰지 않는다(아래 앱의 클릭을 막는다). 색은 그림 고유의 색이라 테마 리소스를 따르지 않는다(이 앱 한정 예외).
-- **모습**(`pet_kind`: `bean`·`cat`(줄무늬)·`bicolor`(얼룩)·`dog`·`poodle`, 기본 콩): **한 번에 하나만** 나오고 설정이나 펫 메뉴의 [펫 바꾸기]로 바꾼다(사용자가 정한 것 — v0.5.0 은 여럿이 함께 다니게 했다가 다음 판에서 바꿨다). 창은 그대로 두고 그 자리에서 그림과 평소 성격만 바뀐다(`PetWindow.Become`, `PetNature`: 고양이는 뛰고 자고, 강아지는 빨리 많이 걷는다). 한자리의 독과 트레이 그림은 늘 콩이다.
+- **모습**(`pet_kind`: `bean`·`cat`(줄무늬)·`bicolor`(얼룩)·`dog`·`poodle`, 기본 콩): **한 번에 하나만** 나오고 설정이나 펫 메뉴의 [펫 바꾸기]로 바꾼다(사용자가 정한 것 — v0.5.0 은 여럿이 함께 다니게 했다가 다음 판에서 바꿨다). 창은 그대로 두고 그 자리에서 그림과 평소 성격만 바뀐다(`PetWindow.Become`, `PetNature`: 고양이는 뛰고 자고, 강아지는 빨리 많이 걷는다). 한자리의 독은 늘 콩이다.
   고양이·강아지는 **사용자가 만든 시안 SVG**(`Assets/Pets/{cat,bicolor,dog,poodle}.svg`, 서 있는 자세 하나)가 원본이다. `PetArt` 가 부위(`id`, 회전 중심 `data-pivot`)별로 읽고 `PetSprite.Animal.cs` 가 부위를 돌리고 옮겨 모든 자세를 만든다 — 생김새는 SVG 만, 움직임은 코드만 고친다. 앉은 자세만은 선 부위로 모양이 안 나와 따로 그린 부위(`sit_torso`·`sit_leg_back`·`sit_leg_front_{far,near}`)를 쓴다: 앞다리는 머리가 아니라 **어깨에서** 이어져 보여야 한다(머리를 들어 가슴을 드러낸다 — 서거나 걸을 때도 `HeadLift`). 가까운 쪽 다리의 윤곽선은 몸통 안으로 길게 올리지 않는다(다리가 따로 붙은 조각처럼 보인다). 네 그림의 부위 이름은 같아야 하고, 눈·입은 머리 안의 `eyes`·`mouth` 묶음이다(감기·벌리기는 코드가 그린다). 기분 색은 털색에 섞는다(`PetArt.Tint`). 원본이 창에 꽉 차서 0.88 배로 그린다. 부위를 그대로 둘 때는 `Place.Rest`(`default` 는 크기 0). 왼쪽은 그림 전체를 뒤집는다(Z 같은 몸 밖 표시는 빼고). 모양을 바꾸면 `--snapshot` 의 `pet-poses-{bean,cat,bicolor,dog,poodle}.png` 로 모든 자세를 본다. 새 모습은 시안을 먼저 사용자에게 보인다.
 - **기분**: 배터리 20% 이하(충전 중 아님) → 시들고 주로 잔다 · CPU 70% 이상 → 붉어져 땀 흘리며 뛴다 · 충전 중 → 번개, 자주 뛰어오른다. 꺼지는 값은 다르다(25%·50%).
 - **조작**: 누르기 = 메모 칸(0.25초 기다린다 — 두 번 누르기일 수 있다), 커서로 좌우로 문지르기 = 쓰다듬기(`PetRub`), 끌기 = 집어 들기(놓으면 던져진다), 두 번 누르기 = 메모 보드, 오른쪽 누르기 = 메뉴([독으로 바꾸기] = 한자리의 독으로). **펫일 때는 최근 작업 목록이 없다**(누르기를 메모 칸이 쓴다).
@@ -102,7 +103,7 @@ Flutter 판(`jacksbean-flutter`, 개발 종료)에서 C#/Avalonia(.NET 10)로 �
 ## 트레이·전역 단축키·시작 프로그램
 **시작 프로그램**(로그인할 때 자동 시작)은 설정 창 "동작" 구역의 스위치다(`Services/Startup`). 등록 여부는 설정 파일이 아니라 OS 의 등록이 원본이다(스위치가 늘 실제 상태를 보인다): Windows `HKCU\…\Run` 값, macOS `~/Library/LaunchAgents/<앱 ID>.plist`, Linux `~/.config/autostart/jacksbean.desktop`.
 macOS 에서 등록된 앱이 없어졌으면(이름이 바뀐 `Memopaw.app`) 시작할 때 지금 앱으로 고쳐 등록한다(`RepairIfMissing`). 실행 명령은 지금 실행 중인 앱의 경로(`LaunchCommand.Current` — 개발 중 `dotnet run` 이면 `dotnet "…dll"`). 등록하지 못하면 알림을 띄우고 스위치를 되돌린다.
-알림 영역 아이콘(`Tray/TrayService`, Avalonia `TrayIcon` — macOS 는 메뉴 막대; 그림은 독과 같은 "새싹이 난 콩" `dock_icon.png`)이 항상 있다: 누르면 독 숨기기·보이기, 메뉴는 독 숨기기·보이기 / 홈 / 설정 / 정보 / 종료. 독 메뉴에도 [독 숨기기]가 있다(`DockWindow.ToggleVisible`, 숨겨도 위치는 기억하고 다음 실행에는 다시 보인다).
+알림 영역 아이콘(`Tray/TrayService`, Avalonia `TrayIcon` — macOS 는 메뉴 막대; 그림은 발자국 `tray_icon.png`, macOS 는 단색 `tray_icon_mac.png`)이 항상 있다: 누르면 독 숨기기·보이기, 메뉴는 독 숨기기·보이기 / 홈 / 설정 / 정보 / 종료. 독 메뉴에도 [독 숨기기]가 있다(`DockWindow.ToggleVisible`, 숨겨도 위치는 기억하고 다음 실행에는 다시 보인다).
 전역 단축키 **Ctrl+Alt+J**(독 숨기기·보이기)는 설정 창 "동작" 구역의 스위치로 켠다(`global_hotkey`, 기본 꺼짐 — 다른 앱과 겹칠 수 있어서). `Services/Hotkeys`: Windows 만(`WindowsGlobalHotkey` — 전용 스레드에서 `RegisterHotKey` + 메시지 루프), 그 밖의 OS 는 `IsSupported=false` 라 설정 항목이 숨는다(macOS 는 접근성 권한, Linux Wayland 는 막혀 있다). 등록에 실패하면(다른 앱이 쓰는 중) 알림을 띄우고 설정을 다시 끈다(`HotkeyService`). 조합을 바꾸는 화면은 아직 없다.
 
 ## 다른 앱에서 끌기 시작 감지 (시험 중, Windows 만)
@@ -156,7 +157,7 @@ Windows 설치 프로그램(`installer/windows/app.iss`)은 트레이에 숨어 
   `AppFont`, `FsBody FsMid FsSmall FsTitle`(글자 크기 배율 적용). `{DynamicResource}`/`GetResourceObservable`로 읽고 색 값을 직접 쓰지 않는다. 적용은 `ThemeService.Apply(settings)`.
 - **문구**: `IAppStrings`(인터페이스 → `KoreanStrings` → `EnglishStrings` 순으로 모두 추가, 빠뜨리면 컴파일 오류). 코드는 `Strings.Current`, XAML은 `{DynamicResource Str.*}`(새 문구를 XAML에서 쓰면 `Strings.PublishResources`에 더한다).
 - **글꼴(fonts.md)**: Gowun Dodum 400 번들 + 설정에서 시스템 글꼴 선택. 파일 이름·경로는 `user` 클래스(시스템 글꼴), 고정폭은 `mono`. 메모 내용과 적는 칸은 `memo` 클래스·`AppMemoFont`·`FsMemo`/`FsMemoSub`(설정 "메모" 구역의 `memo_font_family`, 기본은 시스템 글꼴 · `memo_text_scale`, `text_scale` 에 곱한다). 겉모습 설정을 더하면 `App.ApplyAppearance` 의 비교에도 넣는다(빠뜨리면 다시 켤 때까지 안 바뀐다).
-- **앱 아이콘(icons.md 방식 2)**: 새싹 콩(펫 캐릭터) + 발자국 도장, 갈색 `#A85B24`. `tool/icon/make_jacksbean_icon.py`(Pillow 필요)가 그려 `assets/icon/`·`app_icon.ico/png`·`installer/{macos,linux}` 를 모두 만든다 — 결과 이미지는 손으로 고치지 않는다. 방식 1(소품 + 고양이 배지)은 원본이 유료 이미지이고 작은 크기에서 콩이 안 보여서 바꿨다. 독·트레이의 `dock_icon.png` 는 별개다.
+- **앱 아이콘**: 메모 뒤에서 고개를 내민 고양이(펫 `cat.svg` 의 머리) + 메모의 발자국(사용자가 시안에서 고름). `uv run --with pillow python tool/icon/make_memopaw_icon.py`(macOS — swift 로 SVG 를 그린다)가 `assets/icon/`·`app_icon.ico/png`·`tray_icon{,_mac}.png`·`installer/{macos,linux}` 를 모두 만든다 — 결과 이미지는 손으로 고치지 않는다. **작은 곳(트레이, ico 의 24px 이하)은 발자국만** 쓴다. macOS 메뉴 막대는 단색 템플릿 그림이라 색을 OS 가 정한다. 독의 `dock_icon.png`(콩)는 별개다.
 - **아이콘(icons.md)**: Phosphor Duotone 하나(`Icons/DuoIcon`). 쓸 아이콘은 `scripts/gen-phosphor-icons.py`의 `ICONS`에 더하고 다시 돌린다(`PhosphorIcons.g.cs`는 직접 고치지 않는다). 단, `+` `x` `✓` 같은 단순 기호는 18px 에서 채움 사각형이 윤곽을 흐리므로 `OUTLINE_ONLY` 에 넣어 **윤곽 층만** 쓴다(규약 "Duotone 하나로 통일"의 이 앱 한정 예외 — 같은 duotone 파일의 윤곽 층이라 선 모양은 같다).
 - **설정**: 저장 키 `theme_mode accent_palette text_scale app_locale ui_font_family memo_font_family memo_text_scale memo_sync_account memo_sync_last_at memo_auto_sync window_placement dock_position global_hotkey sync_repo sync_login sync_last_at startup_tips startup_tips_next dock_dropped_once recent_history pet_enabled pet_kind pet_pinned pet_pin_minutes pet_pinned_until pet_position`. `SettingsController.Update(...)`로 바꾸면 바로 적용·(모아서)저장되고 열린 모든 창이 따라온다.
 - **창 위치**: 홈 창은 `PlacementMath`로 기억·복원(window-placement.md), 새 독립 창은 `WindowPlacementHelper.OpenNear`.

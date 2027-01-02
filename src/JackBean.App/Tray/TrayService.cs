@@ -30,9 +30,10 @@ internal sealed class TrayService : IDisposable
     public TrayService(Application app, Companion companion)
     {
         _companion = companion;
-        // 독과 같은 "새싹이 난 콩". 알림 영역에서는 작게 보이니 윤곽이 또렷한 이 그림을 쓴다.
-        using var png = AssetLoader.Open(new Uri("avares://JacksBean/Assets/dock_icon.png"));
+        // 작게 보이는 곳이라 발자국만 쓴다. macOS 는 모양만 주고 색은 메뉴 막대의 밝기에 맞춰 OS 가 정한다(템플릿 그림).
+        using var png = AssetLoader.Open(new Uri($"avares://JacksBean/Assets/{(OperatingSystem.IsMacOS() ? "tray_icon_mac" : "tray_icon")}.png"));
         _icon = new TrayIcon { Icon = new WindowIcon(png), ToolTipText = AppIdentity.DisplayName, IsVisible = true };
+        if (OperatingSystem.IsMacOS()) MacOSProperties.SetIsTemplateIcon(_icon, true);
         _icon.Menu = new NativeMenu { _toggle, new NativeMenuItemSeparator(), _memo, _board, _home, _settings, _about, _tip, new NativeMenuItemSeparator(), _quit };
         _icon.Clicked += (_, _) => Dispatcher.UIThread.Post(App.ToggleDock);
 

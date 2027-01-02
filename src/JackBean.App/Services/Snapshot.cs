@@ -381,6 +381,21 @@ static class Snapshot
         App.Settings.Update(x => (x with { MemoFontFamily = null }).WithMemoTextScale(1));
         Notes.QuickMemoWindow.Toggle();
         Find<SettingsWindow>()!.Close();
+        // 단추를 누르면 발자국이 찍혔다가 사라진다.
+        foreach (var (name, find) in new (string, Func<Button, bool>)[] { ("accent", b => b.Classes.Contains("accent")), ("tool", b => b.Classes.Contains("tool")), ("keyword", b => b.Classes.Contains("top")) })
+        {
+            var b = board.GetVisualDescendants().OfType<Button>().First(x => find(x) && x.IsEffectivelyVisible);
+            var layer = Avalonia.Controls.Primitives.AdornerLayer.GetAdornerLayer(b)!;
+            var before = layer.Children.Count;
+            var spot = b.TranslatePoint(new Point(b.Bounds.Width * 0.3, b.Bounds.Height / 2), board)!.Value;
+            b.RaiseEvent(new Avalonia.Input.PointerPressedEventArgs(b, mouse, board, spot, 0, down, default, 1));
+            await Task.Delay(150);
+            var during = layer.Children.Count;
+            Save(board, Path.Combine(dir, $"notes-paw-{name}.png"));
+            await Task.Delay(900);
+            b.RaiseEvent(new Avalonia.Input.PointerReleasedEventArgs(b, mouse, board, new Point(-50, -50), 0, up, default, Avalonia.Input.MouseButton.Left));   // 밖에서 떼어 단추의 일은 하지 않는다
+            log.Add($"paw on {name}: shown={during - before}, left behind={layer.Children.Count - before}");
+        }
         // 동기화: 로그인 전 · 로그인 뒤 · 연결할 수 없을 때. 네트워크는 막혀 있다(NoNetwork).
         SettingsWindow.OpenMemo(board);
         var memoSettings = Find<SettingsWindow>()!;
