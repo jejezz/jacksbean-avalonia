@@ -256,6 +256,12 @@ public sealed class KoreanStrings : IAppStrings
     public string StartupFailed(string error) => $"시작 프로그램 설정을 바꾸지 못했습니다: {error}";
     public string HomeSyncNow => "지금 동기화";
     public string SettingsSectionSync => "동기화";
+    public string SettingsSectionMemo => "메모";
+    public string SettingsMemoFont => "메모 글꼴";
+    public string SettingsMemoFontSize => "메모 글자 크기";
+    public string SettingsMemoFontSizeHint => "메모 보드와 메모를 적는 칸에만 적용됩니다. 화면 글자 크기에 곱해집니다.";
+    public string SettingsMemoSample => "장보기\n우유 2개, 달걀, 고양이 간식\nMilk, eggs, cat treats 123";
+    public string FontSystemOption => "시스템 글꼴 (기본)";
     public string SyncTitle => "정책 동기화 (Google Drive)";
     public string SyncDescription => "정책 파일을 내 Google Drive 에 올리고 받아서 여러 PC 에서 같은 규칙을 씁니다. 로그인 토큰은 이 PC 의 보안 저장소(자격 증명 관리자·키체인)에만 보관합니다.";
     public string SyncSignedInAs(string login) => $"{login} 으로 로그인되어 있습니다.";

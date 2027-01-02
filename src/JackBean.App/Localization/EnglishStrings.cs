@@ -255,6 +255,12 @@ public sealed class EnglishStrings : IAppStrings
     public string StartupFailed(string error) => $"Couldn't change the startup setting: {error}";
     public string HomeSyncNow => "Sync now";
     public string SettingsSectionSync => "Sync";
+    public string SettingsSectionMemo => "Memos";
+    public string SettingsMemoFont => "Memo font";
+    public string SettingsMemoFontSize => "Memo text size";
+    public string SettingsMemoFontSizeHint => "Applies only to the memo board and the boxes you write memos in, on top of the overall text size.";
+    public string SettingsMemoSample => "Groceries\nMilk, eggs, cat treats 123\n우유 2개, 달걀";
+    public string FontSystemOption => "System font (default)";
     public string SyncTitle => "Policy sync (Google Drive)";
     public string SyncDescription => "Upload and download the policy file through your Google Drive so several PCs share the same rules. The sign-in token is kept only in this PC’s secure storage (Credential Manager, Keychain).";
     public string SyncSignedInAs(string login) => $"Signed in as {login}.";

@@ -113,7 +113,7 @@ internal sealed class NoteBoardWindow : Window
 
         (_search.Parent as Panel)?.Children.Remove(_search);   // 언어를 바꿔 다시 만들 때
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,Auto,Auto,Auto,Auto"), ColumnSpacing = 8, Margin = new Thickness(Side, 6) };
-        Control[] items = [title, where, _search, create, Tool("app", s.DockMenuOpenWindow, App.OpenHome), Tool("settings", s.SettingsTooltip, () => SettingsWindow.Open(this))];
+        Control[] items = [title, where, _search, create, Tool("app", s.DockMenuOpenWindow, App.OpenHome), Tool("settings", s.SettingsTooltip, () => SettingsWindow.OpenMemo(this))];
         for (var i = 0; i < items.Length; i++) { Grid.SetColumn(items[i], i); grid.Children.Add(items[i]); }
         var bar = new Border { BorderThickness = new Thickness(0, 0, 0, 1), MinHeight = 44, Child = grid };
         bar.Bind(Border.BackgroundProperty, this.GetResourceObservable("AppSurface"));
@@ -178,8 +178,8 @@ internal sealed class NoteBoardWindow : Window
     private Control Card(Note note, DateTimeOffset now)
     {
         var s = Strings.Current;
-        var title = Text(note.Title is { Length: > 0 } t ? t : s.NoteUntitled, "FsBody", "AppTextHi");
-        title.Classes.Add("user");   // 사용자가 적은 글은 시스템 글꼴 (fonts.md §3)
+        var title = Text(note.Title is { Length: > 0 } t ? t : s.NoteUntitled, "FsMemo", "AppTextHi");
+        title.Classes.Add("memo");   // 글꼴은 설정에서 고른다
         title.FontWeight = FontWeight.SemiBold;
         title.TextWrapping = TextWrapping.Wrap;
         title.MaxLines = 2;
@@ -200,8 +200,8 @@ internal sealed class NoteBoardWindow : Window
             {
                 // 체크 표시는 글꼴마다 크기가 달라서 아이콘으로 그린다.
                 var check = line[0] is '☐' or '☑';
-                var text = Text(check ? line[1..].TrimStart() : line, "FsMid", "AppTextMid");
-                text.Classes.Add("user");
+                var text = Text(check ? line[1..].TrimStart() : line, "FsMemoSub", "AppTextMid");
+                text.Classes.Add("memo");
                 text.TextWrapping = TextWrapping.Wrap;
                 text.MaxLines = lines.Count == 1 ? 6 : 2;
                 text.TextTrimming = TextTrimming.CharacterEllipsis;
@@ -210,7 +210,7 @@ internal sealed class NoteBoardWindow : Window
                 rows.Children.Add(new Grid
                 {
                     ColumnDefinitions = new ColumnDefinitions("Auto,*"), ColumnSpacing = 5,
-                    Children = { new DuoIcon { Icon = line[0] == '☑' ? "check-on" : "check-off", ColorKey = "AppTextMid", Width = 15, Height = 15, VerticalAlignment = VerticalAlignment.Top }, text },
+                    Children = { new DuoIcon { Icon = line[0] == '☑' ? "check-on" : "check-off", ColorKey = "AppTextMid", Width = 15, Height = 15, VerticalAlignment = VerticalAlignment.Center }, text },
                 });
             }
             body.Children.Add(rows);

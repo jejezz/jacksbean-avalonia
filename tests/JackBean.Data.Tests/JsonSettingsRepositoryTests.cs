@@ -23,7 +23,7 @@ public class JsonSettingsRepositoryTests : IDisposable
     {
         var saved = new AppSettings
         {
-            Theme = ThemeMode.Dark, Palette = ColorPalette.Rose, TextScale = 1.15, Locale = AppLocale.English, UiFontFamily = "Menlo",
+            Theme = ThemeMode.Dark, Palette = ColorPalette.Rose, TextScale = 1.15, Locale = AppLocale.English, UiFontFamily = "Menlo", MemoFontFamily = "Gowun Dodum", MemoTextScale = 1.3,
             Dock = new DockPosition(5432, 300, 1.75),
             Window = new WindowPlacement { X = 10, Y = 20, Width = 960, Height = 640, Scale = 2, Maximized = false },
         };
@@ -40,6 +40,10 @@ public class JsonSettingsRepositoryTests : IDisposable
         Assert.True(loaded.StartupTips);
         Assert.True(loaded.PetEnabled);
         Assert.Equal(TextScales.Default, loaded.TextScale);
+        Assert.Equal(TextScales.Default, loaded.MemoTextScale);
+        Assert.Null(loaded.MemoFontFamily);
+        File.WriteAllText(File_, """{ "memo_text_scale": 9 }""");   // 범위를 벗어나면 안으로
+        Assert.Equal(TextScales.Max, Repo().Load().MemoTextScale);
     }
 
     [Fact]

@@ -83,7 +83,7 @@ Flutter 판(`jacksbean-flutter`, 개발 종료)에서 C#/Avalonia(.NET 10)로 �
 **독과 목록을 합친 곳이 한 영역**이다: 목록 위에 있는 동안은 닫히지 않고, 둘 다 벗어나고 0.3초 뒤에 닫힌다. 다시 누르기·드래그 시작·드롭·앱 고르기·메뉴에서 닫히고, 드롭 결과 표시 중·알림이 떠 있을 때는 열지 않는다. 포커스가 없어서 Esc 로는 닫지 않는다.
 기록(`Domain/Recent/RecentHistory`, 최근 10개, 같은 앱·같은 경로는 한 줄로)은 드롭과 앱 고르기에서 실제로 열린 것(`Opened`)만, 앱마다 한 줄. 저장은 **이 PC 전용** `recent.json`(`Services/Recent/RecentStore`, 경로·종류·앱 ID·시각만, 동기화 안 함, 깨지면 `.broken`).
 설정 "동작" 구역의 `recent_history`(기본 켜짐) — 끄면 기록을 지우고 남기지 않는다.
-**설정 JSON 주의**: 소스 생성 JSON 은 `init` 속성을 객체 초기화식으로 채우며 **파일에 없는 키에 0·false 를 넣는다** — 기본값이 0·false 가 아닌 설정(`text_scale` `startup_tips` `recent_history` `pet_enabled`)은 `set` 으로 둔다(`AppSettings`, 시험 `키가_없는_옛_파일은…`). 새 설정을 더할 때 같은 것을 지킨다.
+**설정 JSON 주의**: 소스 생성 JSON 은 `init` 속성을 객체 초기화식으로 채우며 **파일에 없는 키에 0·false 를 넣는다** — 기본값이 0·false 가 아닌 설정(`text_scale` `memo_text_scale` `startup_tips` `recent_history` `pet_enabled`)은 `set` 으로 둔다(`AppSettings`, 시험 `키가_없는_옛_파일은…`). 새 설정을 더할 때 같은 것을 지킨다.
 
 ## 사용 팁
 시작하고 1.5초 뒤 독 옆(알림 자리)에 팁 하나를 말풍선으로 12초 보인다(`Snackbar.Tip`, `NotificationKind.Tip` — 포커스를 가져가지 않고 마우스를 올리면 멈춘다).
@@ -147,10 +147,10 @@ Windows 설치 프로그램(`installer/windows/app.iss`)은 트레이에 숨어 
 - **색·글꼴·크기는 리소스로만 읽는다**: `AppBg AppSurface AppSurfaceHi AppStroke AppStrokeStrong AppTextHi AppTextMid AppPrimary AppOnPrimary AppAccent AppDanger AppCursor AppHover`,
   `AppFont`, `FsBody FsMid FsSmall FsTitle`(글자 크기 배율 적용). `{DynamicResource}`/`GetResourceObservable`로 읽고 색 값을 직접 쓰지 않는다. 적용은 `ThemeService.Apply(settings)`.
 - **문구**: `IAppStrings`(인터페이스 → `KoreanStrings` → `EnglishStrings` 순으로 모두 추가, 빠뜨리면 컴파일 오류). 코드는 `Strings.Current`, XAML은 `{DynamicResource Str.*}`(새 문구를 XAML에서 쓰면 `Strings.PublishResources`에 더한다).
-- **글꼴(fonts.md)**: Gowun Dodum 400 번들 + 설정에서 시스템 글꼴 선택. 파일 이름·경로는 `user` 클래스(시스템 글꼴), 고정폭은 `mono`.
+- **글꼴(fonts.md)**: Gowun Dodum 400 번들 + 설정에서 시스템 글꼴 선택. 파일 이름·경로는 `user` 클래스(시스템 글꼴), 고정폭은 `mono`. 메모 내용과 적는 칸은 `memo` 클래스·`AppMemoFont`·`FsMemo`/`FsMemoSub`(설정 "메모" 구역의 `memo_font_family`, 기본은 시스템 글꼴 · `memo_text_scale`, `text_scale` 에 곱한다). 겉모습 설정을 더하면 `App.ApplyAppearance` 의 비교에도 넣는다(빠뜨리면 다시 켤 때까지 안 바뀐다).
 - **앱 아이콘(icons.md 방식 2)**: 새싹 콩(펫 캐릭터) + 발자국 도장, 갈색 `#A85B24`. `tool/icon/make_jacksbean_icon.py`(Pillow 필요)가 그려 `assets/icon/`·`app_icon.ico/png`·`installer/{macos,linux}` 를 모두 만든다 — 결과 이미지는 손으로 고치지 않는다. 방식 1(소품 + 고양이 배지)은 원본이 유료 이미지이고 작은 크기에서 콩이 안 보여서 바꿨다. 독·트레이의 `dock_icon.png` 는 별개다.
 - **아이콘(icons.md)**: Phosphor Duotone 하나(`Icons/DuoIcon`). 쓸 아이콘은 `scripts/gen-phosphor-icons.py`의 `ICONS`에 더하고 다시 돌린다(`PhosphorIcons.g.cs`는 직접 고치지 않는다). 단, `+` `x` `✓` 같은 단순 기호는 18px 에서 채움 사각형이 윤곽을 흐리므로 `OUTLINE_ONLY` 에 넣어 **윤곽 층만** 쓴다(규약 "Duotone 하나로 통일"의 이 앱 한정 예외 — 같은 duotone 파일의 윤곽 층이라 선 모양은 같다).
-- **설정**: 저장 키 `theme_mode accent_palette text_scale app_locale ui_font_family window_placement dock_position global_hotkey sync_repo sync_login sync_last_at startup_tips startup_tips_next dock_dropped_once recent_history pet_enabled pet_kind pet_pinned pet_pin_minutes pet_pinned_until pet_position`. `SettingsController.Update(...)`로 바꾸면 바로 적용·(모아서)저장되고 열린 모든 창이 따라온다.
+- **설정**: 저장 키 `theme_mode accent_palette text_scale app_locale ui_font_family memo_font_family memo_text_scale window_placement dock_position global_hotkey sync_repo sync_login sync_last_at startup_tips startup_tips_next dock_dropped_once recent_history pet_enabled pet_kind pet_pinned pet_pin_minutes pet_pinned_until pet_position`. `SettingsController.Update(...)`로 바꾸면 바로 적용·(모아서)저장되고 열린 모든 창이 따라온다.
 - **창 위치**: 홈 창은 `PlacementMath`로 기억·복원(window-placement.md), 새 독립 창은 `WindowPlacementHelper.OpenNear`.
 - **창 제목**: 홈 창(앱 창)은 `Jack’s Bean`, 그 밖의 보조 창·대화상자는 항상 `창 이름 — Jack’s Bean`(`WindowTitle.Of`). 새 창을 만들면 이것으로 제목을 정한다.
 - **제목 표시줄과 앱 바**: 규약 `title-bar.md`를 적용했다(2026-12-30). OS가 그리는 제목 표시줄을 `Platform/TitleBarStyle`(규약 템플릿 사본)이 바로 아래 면과 같은 색으로 칠하고, 창 테두리는 구분선 색을 섞은 색이다. 홈 창과 텍스트 에디터만 제목을 숨긴다. 앱 바의 포커스 물들임은 없앴다. 독·펫·스낵바·대화상자는 OS 제목 표시줄이 없어 대상이 아니다. 새 OS 창을 만들면 생성자에서 `TitleBarStyle.Attach`를 부른다. macOS는 **미확인**, Linux는 그대로다.

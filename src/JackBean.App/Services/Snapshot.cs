@@ -286,6 +286,24 @@ static class Snapshot
         App.Companion.Toggle();
 
         var board = Find<Notes.NoteBoardWindow>()!;
+        // 메모 글꼴: 열린 창에 바로 반영되고, 이 PC 에 없는 글꼴이면 기본으로 돌아간다.
+        SettingsWindow.OpenMemo(board);
+        Notes.QuickMemoWindow.Open();
+        await Task.Delay(400);
+        var typed = Find<Notes.QuickMemoWindow>()!.GetVisualDescendants().OfType<TextBox>().First();
+        var plain = (typed.FontFamily.ToString(), typed.FontSize);
+        App.Settings.Update(x => (x with { MemoFontFamily = ThemeService.DefaultFontName }).WithMemoTextScale(1.4));
+        await Task.Delay(600);
+        log.Add($"memo font: {plain} -> {(typed.FontFamily.ToString(), typed.FontSize)}");
+        Save(board, Path.Combine(dir, "notes-font-board.png"));
+        Save(Find<Notes.QuickMemoWindow>()!, Path.Combine(dir, "notes-font-panel.png"));
+        Save(Find<SettingsWindow>()!, Path.Combine(dir, "notes-font-settings.png"));
+        App.Settings.Update(x => x with { MemoFontFamily = "No Such Font" });
+        await Task.Delay(300);
+        log.Add($"missing font falls back: {typed.FontFamily.ToString() == plain.Item1}");
+        App.Settings.Update(x => (x with { MemoFontFamily = null }).WithMemoTextScale(1));
+        Notes.QuickMemoWindow.Toggle();
+        Find<SettingsWindow>()!.Close();
         foreach (var (name, mode, palette, scale, lang, width) in new[] { ("light", ThemeMode.Light, ColorPalette.Saturn, 1.0, AppLocale.Korean, 860.0), ("dark", ThemeMode.Dark, ColorPalette.Saturn, 1.0, AppLocale.Korean, 860.0), ("dark-large-en-narrow", ThemeMode.Dark, ColorPalette.Rose, 1.3, AppLocale.English, 560.0), ("light-contrast", ThemeMode.Light, ColorPalette.HighContrast, 1.0, AppLocale.Korean, 860.0) })
         {
             App.Settings.Update(x => (x with { Theme = mode, Palette = palette, Locale = lang }).WithTextScale(scale));

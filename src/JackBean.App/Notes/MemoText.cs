@@ -7,14 +7,14 @@ using Avalonia.VisualTree;
 
 namespace JackBean.App.Notes;
 
-/// <summary>메모를 적는 입력칸: 여러 줄, 사용자가 적는 글이라 시스템 글꼴(fonts.md §3).</summary>
+/// <summary>메모를 적는 입력칸: 여러 줄, 글꼴과 크기는 설정의 "메모" 구역에서 고른다.</summary>
 internal static class MemoText
 {
     public static TextBox Create(string label, double minHeight, double maxHeight)
     {
         var box = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = minHeight, MaxHeight = maxHeight };
-        box.Bind(TextBox.FontFamilyProperty, box.GetResourceObservable("AppUserFont"));
-        box.Bind(TextBox.FontSizeProperty, box.GetResourceObservable("FsBody"));
+        box.Bind(TextBox.FontFamilyProperty, box.GetResourceObservable("AppMemoFont"));
+        box.Bind(TextBox.FontSizeProperty, box.GetResourceObservable("FsMemo"));
         AutomationProperties.SetName(box, label);
         return box;
     }

@@ -241,6 +241,10 @@
         <Style Selector="TextBlock.user, SelectableTextBlock.user">
             <Setter Property="FontFamily" Value="{DynamicResource AppUserFont}" />
         </Style>
+        <!-- 메모 내용: 설정에서 고른 글꼴 (memo_font_family) -->
+        <Style Selector="TextBlock.memo">
+            <Setter Property="FontFamily" Value="{DynamicResource AppMemoFont}" />
+        </Style>
         <Style Selector="TextBlock.mono, SelectableTextBlock.mono">
             <Setter Property="FontFamily" Value="{DynamicResource AppMonoFont}" />
         </Style>

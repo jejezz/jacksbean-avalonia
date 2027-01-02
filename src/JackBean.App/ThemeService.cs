@@ -26,7 +26,7 @@ static class ThemeService
     };
 
     /// <summary>번들한 기본 글꼴 (Gowun Dodum 400, fonts.md).</summary>
-    const string DefaultFontUri = "avares://JacksBean/Assets/Fonts#Gowun Dodum";
+    public const string DefaultFontUri = "avares://JacksBean/Assets/Fonts#Gowun Dodum";
 
     /// <summary>
     /// 설정 전체(모드·색 구성·글꼴·글자 크기)를 앱에 적용한다. 열려 있는 모든 창이 같이 바뀐다.
@@ -37,25 +37,30 @@ static class ThemeService
     {
         Apply(settings.Theme, settings.Palette);
         var app = Application.Current!;
-        app.Resources["AppFont"] = FontFamilyFor(settings.UiFontFamily);
+        app.Resources["AppFont"] = FontFamilyFor(settings.UiFontFamily) ?? new FontFamily(DefaultFontUri);
         // fonts.md §3·§4: 파일 이름·경로는 시스템 글꼴, 로그·체크섬은 플랫폼별 고정폭 목록.
-        app.Resources["AppUserFont"] = new FontFamily("$Default, Apple SD Gothic Neo, Malgun Gothic, Noto Sans CJK KR, Noto Sans KR");
+        var user = new FontFamily("$Default, Apple SD Gothic Neo, Malgun Gothic, Noto Sans CJK KR, Noto Sans KR");
+        app.Resources["AppUserFont"] = user;
+        app.Resources["AppMemoFont"] = FontFamilyFor(settings.MemoFontFamily) ?? user;   // 메모는 사용자가 따로 고른다
         app.Resources["AppMonoFont"] = new FontFamily("Menlo, SF Mono, Consolas, Cascadia Mono, DejaVu Sans Mono, Noto Sans Mono, Courier New");
         var scale = settings.TextScale;
         app.Resources["FsBody"] = 13 * scale;
         app.Resources["FsMid"] = 12 * scale;
         app.Resources["FsSmall"] = 11 * scale;
         app.Resources["FsTitle"] = 16 * scale;
+        app.Resources["FsMemo"] = 13 * scale * settings.MemoTextScale;
+        app.Resources["FsMemoSub"] = 12 * scale * settings.MemoTextScale;
         UiScale.Set(scale); // 아이콘 크기·버튼/행 높이도 같은 배율
     }
 
     public const string DefaultFontName = "Gowun Dodum";
 
-    static FontFamily FontFamilyFor(string? name)
+    /// <summary>번들 글꼴이나 시스템에 설치된 글꼴. 이름이 비었거나 이 PC 에 없으면 null — 부르는 쪽이 자기 기본을 쓴다.</summary>
+    static FontFamily? FontFamilyFor(string? name)
     {
-        var bundled = new FontFamily(DefaultFontUri);
-        if (string.IsNullOrWhiteSpace(name) || name == DefaultFontName) return bundled;
-        return FontManager.Current.SystemFonts.Any(f => f.Name == name) ? new FontFamily(name) : bundled;
+        if (string.IsNullOrWhiteSpace(name)) return null;
+        if (name == DefaultFontName) return new FontFamily(DefaultFontUri);
+        return FontManager.Current.SystemFonts.Any(f => f.Name == name) ? new FontFamily(name) : null;
     }
 
     public static void Apply(ThemeMode mode, ColorPalette palette)

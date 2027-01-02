@@ -65,6 +65,14 @@ public sealed record AppSettings
     [JsonPropertyName("ui_font_family")]
     public string? UiFontFamily { get; init; }
 
+    /// <summary>메모 내용과 메모를 적는 칸의 글꼴 이름. null이면 시스템 기본 글꼴.</summary>
+    [JsonPropertyName("memo_font_family")]
+    public string? MemoFontFamily { get; init; }
+
+    /// <summary>메모 글자 크기 배율. 화면 글자 크기(<see cref="TextScale"/>)에 곱한다.</summary>
+    [JsonPropertyName("memo_text_scale")]
+    public double MemoTextScale { get; set; } = TextScales.Default;   // init 이 아니다 — 위 설명
+
     /// <summary>홈 창의 마지막 위치와 크기 (window-placement.md).</summary>
     [JsonPropertyName("window_placement")]
     public WindowPlacement? Window { get; init; }
@@ -144,6 +152,8 @@ public sealed record AppSettings
 
     public AppSettings WithTextScale(double scale) => this with { TextScale = TextScales.Snap(scale) };
 
+    public AppSettings WithMemoTextScale(double scale) => this with { MemoTextScale = TextScales.Snap(scale) };
+
     /// <summary>고를 수 있는 가만히 있는 시간(분). 0 은 계속.</summary>
     public static readonly IReadOnlyList<int> PetPinChoices = [10, 30, 60, 180, 0];
 
@@ -168,6 +178,8 @@ public sealed record AppSettings
         var result = this;
         var snapped = TextScales.Snap(TextScale);
         if (snapped != TextScale) result = result with { TextScale = snapped };
+        var memo = TextScales.Snap(MemoTextScale);
+        if (memo != MemoTextScale) result = result with { MemoTextScale = memo };
         if (Dock is { IsValid: false }) result = result with { Dock = null };
         if (!PetPinChoices.Contains(PetPinMinutes)) result = result with { PetPinMinutes = 0 };
         if (PetSpot is { IsValid: false }) result = result with { PetSpot = null };

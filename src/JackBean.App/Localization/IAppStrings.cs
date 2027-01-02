@@ -247,6 +247,12 @@ public interface IAppStrings
     string StartupFailed(string error);
     string HomeSyncNow { get; }
     string SettingsSectionSync { get; }
+    string SettingsSectionMemo { get; }
+    string SettingsMemoFont { get; }
+    string SettingsMemoFontSize { get; }
+    string SettingsMemoFontSizeHint { get; }
+    string SettingsMemoSample { get; }
+    string FontSystemOption { get; }
     string SyncTitle { get; }
     string SyncDescription { get; }
     string SyncSignedInAs(string login);

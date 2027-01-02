@@ -56,7 +56,7 @@ public sealed class SettingsWindow : Window
         window.Show();
     }
 
-    enum Section { Appearance, Behavior, Sync, Code }
+    enum Section { Appearance, Memo, Behavior, Sync, Code }
 
     readonly Grid _root = new();
     readonly StackPanel _nav = new() { Spacing = 4 };
@@ -152,6 +152,7 @@ public sealed class SettingsWindow : Window
         _nav.Children.Clear();
         var s = Strings.Current;
         AddNavItem(Section.Appearance, s.SettingsSectionAppearance, "palette");
+        AddNavItem(Section.Memo, s.SettingsSectionMemo, "note");
         if (HasBehaviorSettings) AddNavItem(Section.Behavior, s.SettingsSectionBehavior, "sliders");
         AddNavItem(Section.Sync, s.SettingsSectionSync, "cloud");   // 이 OS 에서 쓸 수 있는 동작 설정이 있을 때만
         if (OperatingSystem.IsWindows()) AddNavItem(Section.Code, s.SettingsCodeSection, "code");   // VS Code 프로필 도구는 아직 Windows 만
@@ -159,6 +160,7 @@ public sealed class SettingsWindow : Window
         var page = new StackPanel { Spacing = 8, MaxWidth = 640, HorizontalAlignment = HorizontalAlignment.Left };
         if (_section == Section.Sync) BuildSync(page);
         else if (_section == Section.Code && OperatingSystem.IsWindows()) BuildCode(page);
+        else if (_section == Section.Memo) BuildMemo(page);
         else if (_section == Section.Behavior && HasBehaviorSettings) BuildBehavior(page);
         else BuildAppearance(page);
         _scroll.Content = page;
@@ -413,6 +415,15 @@ public sealed class SettingsWindow : Window
         Rebuild();
     }
 
+    /// <summary>"메모" 구역을 연다 — 메모 보드의 설정 단추.</summary>
+    public static void OpenMemo(Window owner)
+    {
+        Open(owner);
+        if (_instance is not { } window || window._section == Section.Memo) return;
+        window._section = Section.Memo;
+        window.Rebuild();
+    }
+
     internal void ShowSync()
     {
         _section = Section.Sync;
@@ -536,10 +547,10 @@ public sealed class SettingsWindow : Window
         page.Children.Add(PaletteChips());
 
         page.Children.Add(Heading(s.SettingsFont));
-        page.Children.Add(FontPicker());
+        page.Children.Add(FontPicker(() => App.Settings.Value.UiFontFamily, name => App.Settings.Update(x => x with { UiFontFamily = name }), s.FontDefaultOption(ThemeService.DefaultFontName), "AppFont", offerBundled: false));
 
         page.Children.Add(Heading(s.SettingsFontSize));
-        page.Children.Add(TextScaleSlider());
+        page.Children.Add(ScaleSlider(() => App.Settings.Value.TextScale, v => App.Settings.Update(x => x.WithTextScale(v)), s.SettingsFontSizeHint));
 
         page.Children.Add(Heading(s.SettingsLanguage));
         page.Children.Add(Segmented<AppLocale?>(
@@ -548,8 +559,25 @@ public sealed class SettingsWindow : Window
             v => App.Settings.Update(x => x with { Locale = v })));
     }
 
-    /// <summary>화면 글자 크기 슬라이더 (80%~160%, 5% 단위). 끌 때마다 바로 적용되고 저장된다.</summary>
-    Control TextScaleSlider()
+    /// <summary>메모 내용과 적는 칸의 글꼴·크기. 아래 보기 글이 고른 대로 바로 바뀐다.</summary>
+    void BuildMemo(StackPanel page)
+    {
+        var s = Strings.Current;
+        page.Children.Add(Heading(s.SettingsMemoFont, first: true));
+        page.Children.Add(FontPicker(() => App.Settings.Value.MemoFontFamily, name => App.Settings.Update(x => x with { MemoFontFamily = name }), s.FontSystemOption, "AppUserFont", offerBundled: true));
+        page.Children.Add(Heading(s.SettingsMemoFontSize));
+        page.Children.Add(ScaleSlider(() => App.Settings.Value.MemoTextScale, v => App.Settings.Update(x => x.WithMemoTextScale(v)), s.SettingsMemoFontSizeHint));
+
+        var sample = new TextBlock { Text = s.SettingsMemoSample, TextWrapping = TextWrapping.Wrap, Classes = { "memo" } };
+        sample.Bind(TextBlock.FontSizeProperty, this.GetResourceObservable("FsMemo"));
+        var frame = new Border { Child = sample, Padding = new Thickness(14, 12), CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1), Margin = new Thickness(0, 12, 0, 0), MaxWidth = 360, HorizontalAlignment = HorizontalAlignment.Left };
+        frame.Bind(Border.BackgroundProperty, this.GetResourceObservable("AppSurface"));
+        frame.Bind(Border.BorderBrushProperty, this.GetResourceObservable("AppStroke"));
+        page.Children.Add(frame);
+    }
+
+    /// <summary>글자 크기 슬라이더 (80%~160%, 5% 단위). 끌 때마다 바로 적용되고 저장된다.</summary>
+    Control ScaleSlider(Func<double> get, Action<double> set, string hintText)
     {
         var slider = new Slider
         {
@@ -558,7 +586,7 @@ public sealed class SettingsWindow : Window
             TickFrequency = TextScales.Step,
             IsSnapToTickEnabled = true,
             Width = 360,
-            Value = App.Settings.Value.TextScale,
+            Value = get(),
         };
         var percent = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Width = 56, TextAlignment = TextAlignment.Right };
         void ShowPercent() => percent.Text = $"{Math.Round(slider.Value * 100):0}%";
@@ -567,9 +595,9 @@ public sealed class SettingsWindow : Window
         {
             ShowPercent();
             var scale = TextScales.Snap(slider.Value);
-            if (scale != App.Settings.Value.TextScale) App.Settings.Update(x => x.WithTextScale(scale));
+            if (scale != get()) set(scale);
         };
-        var hint = new TextBlock { Text = Strings.Current.SettingsFontSizeHint, TextWrapping = TextWrapping.Wrap, Opacity = 0.8 };
+        var hint = new TextBlock { Text = hintText, TextWrapping = TextWrapping.Wrap, Opacity = 0.8 };
         hint.Bind(TextBlock.FontSizeProperty, this.GetResourceObservable("FsSmall"));
         return new StackPanel
         {
@@ -664,10 +692,10 @@ public sealed class SettingsWindow : Window
     }
 
     /// <summary>
-    /// 글꼴 고르기. 첫 항목은 기본 글꼴(Gowun Dodum)이고 그 아래에 시스템에 설치된 글꼴이 이름 순으로 나온다.
+    /// 글꼴 고르기. 첫 항목은 기본 글꼴(고르면 null 을 적는다)이고, 메모는 번들 글꼴(Gowun Dodum)도 고를 수 있다. 그 아래에 시스템에 설치된 글꼴이 이름 순으로 나온다.
     /// 글꼴이 수백 개일 수 있어 위쪽에 검색 칸을 두고, 각 이름은 <b>자기 글꼴로</b> 그려서 어떤 모양인지 바로 보인다.
     /// </summary>
-    Control FontPicker()
+    Control FontPicker(Func<string?> get, Action<string?> set, string defaultLabel, string defaultResource, bool offerBundled)
     {
         var s = Strings.Current;
         var button = UiScale.Enable(new Button { Classes = { "picker" }, Height = ControlHeight, MinWidth = 260, HorizontalAlignment = HorizontalAlignment.Left });
@@ -679,7 +707,9 @@ public sealed class SettingsWindow : Window
 
         var systemFonts = FontManager.Current.SystemFonts.Select(f => f.Name).Distinct()
             .OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase).ToList();
-        string DefaultLabel() => s.FontDefaultOption(ThemeService.DefaultFontName);
+        if (offerBundled) { systemFonts.Remove(ThemeService.DefaultFontName); systemFonts.Insert(0, ThemeService.DefaultFontName); }
+        FontFamily Family(string name) => name.Length == 0 ? Application.Current!.FindResource(defaultResource) as FontFamily ?? FontFamily.Default
+            : name == ThemeService.DefaultFontName ? new FontFamily(ThemeService.DefaultFontUri) : new FontFamily(name);
 
         var search = new TextBox { PlaceholderText = s.FontSearchHint, Margin = new Thickness(0, 0, 0, 6) };
         var list = new ListBox { Height = 320, Width = 340, Classes = { "fonts" } };
@@ -687,15 +717,13 @@ public sealed class SettingsWindow : Window
         {
             // 목록이 스크롤되며 행을 재활용할 때 데이터가 비어 있는 채로 템플릿이 불린다. 그때는 빈 글자만 돌려준다.
             if (name is null) return new TextBlock();
-            var isDefault = name == ThemeService.DefaultFontName;
-            var family = isDefault ? Application.Current!.FindResource("AppFont") as FontFamily : new FontFamily(name);
-            return new TextBlock { Text = isDefault ? DefaultLabel() : name, FontFamily = family ?? FontFamily.Default };
+            return new TextBlock { Text = name.Length == 0 ? defaultLabel : name, FontFamily = Family(name) };
         });
         void Fill()
         {
             var query = search.Text?.Trim() ?? "";
             var items = new List<string>();
-            if (query.Length == 0) items.Add(ThemeService.DefaultFontName); // 첫 항목: 기본 글꼴
+            if (query.Length == 0) items.Add(""); // 첫 항목: 기본 글꼴
             items.AddRange(systemFonts.Where(n => n.Contains(query, StringComparison.CurrentCultureIgnoreCase)));
             list.ItemsSource = items;
         }
@@ -707,7 +735,7 @@ public sealed class SettingsWindow : Window
         list.SelectionChanged += (_, e) =>
         {
             if (e.AddedItems.Count == 0 || e.AddedItems[0] is not string picked) return;
-            App.Settings.Update(x => x with { UiFontFamily = picked == ThemeService.DefaultFontName ? null : picked });
+            set(picked.Length == 0 ? null : picked);
             list.SelectedItem = null;
             flyout.Hide();
         };
@@ -716,11 +744,10 @@ public sealed class SettingsWindow : Window
 
         _refreshers.Add(() =>
         {
-            var name = App.Settings.Value.UiFontFamily;
-            var isDefault = string.IsNullOrWhiteSpace(name) || name == ThemeService.DefaultFontName;
+            var name = get() is { } chosen && !string.IsNullOrWhiteSpace(chosen) && (offerBundled || chosen != ThemeService.DefaultFontName) ? chosen : "";
             // 고른 글꼴 이름도 그 글꼴로 보여 준다.
-            label.Text = isDefault ? DefaultLabel() : name;
-            label.FontFamily = isDefault ? (Application.Current!.FindResource("AppFont") as FontFamily ?? FontFamily.Default) : new FontFamily(name!);
+            label.Text = name.Length == 0 ? defaultLabel : name;
+            label.FontFamily = Family(name);
         });
         return button;
     }
