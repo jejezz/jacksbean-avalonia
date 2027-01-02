@@ -81,6 +81,10 @@ internal sealed class QuickMemoWindow : Window
         _next.TextTrimming = TextTrimming.CharacterEllipsis;
         _alarm.Reset(null);
 
+        var close = new Button { Classes = { "tool" }, Content = new DuoIcon { Icon = "x" }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, -4, -6, -4) };
+        ToolTip.SetTip(close, $"{s.AboutClose} (Esc)");
+        Avalonia.Automation.AutomationProperties.SetName(close, s.AboutClose);
+        close.Click += (_, _) => Close();   // Esc 와 같다 — 적다 만 글은 초안으로 남는다
         var save = new Button { Classes = { "accent" }, Content = s.NoteSaveNew };
         save.Click += (_, _) => Save();
         var board = new Button { Content = s.NoteOpenBoard, Padding = new Thickness(12, 4) };
@@ -99,7 +103,7 @@ internal sealed class QuickMemoWindow : Window
                 Spacing = 8,
                 Children =
                 {
-                    Small(s.NoteQuickTitle, "AppTextMid"), _text, _error, _similar,
+                    Row(null, Small(s.NoteQuickTitle, "AppTextMid"), close), _text, _error, _similar,
                     Row(null, _alarm.View, save), line, _nextRow,
                     Row(null, Small(s.NoteQuickKeys, "AppTextMid"), board),
                 },

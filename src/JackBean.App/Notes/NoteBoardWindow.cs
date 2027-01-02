@@ -28,11 +28,14 @@ internal sealed class NoteBoardWindow : Window
         {
             if (open.WindowState == WindowState.Minimized) open.WindowState = WindowState.Normal;
             open.Activate();
-            return;
         }
-        _instance = new NoteBoardWindow(App.Companion!.Anchor);
-        _instance.Show();
-        _instance.Activate();
+        else
+        {
+            _instance = new NoteBoardWindow(App.Companion!.Anchor);
+            _instance.Show();
+            _instance.Activate();
+        }
+        QuickMemoWindow.CloseIfOpen();   // 적는 곳은 하나만 둔다. 적다 만 글은 초안으로 남아 메모 칸을 다시 열면 보인다
     }
 
     private readonly TextBox _write;

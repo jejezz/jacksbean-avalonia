@@ -83,8 +83,8 @@ public sealed class EnglishStrings : IAppStrings
     public string MacMenuHideOthers => "Hide Others";
     public string MacMenuShowAll => "Show All";
     public string MacMenuQuit(string app) => $"Quit {app}";
-    public string AboutTagline => "Drop a bean, grow a beanstalk";
-    public string AboutDescription => "Drop a drive, folder or file onto the dock that floats at the edge of your screen and it opens in the right app, following rules you can create and edit.";
+    public string AboutTagline => "Your pet keeps your memos";
+    public string AboutDescription => "Click your pet to jot down a memo, or double-click it for the memo board. Drop a file or folder on it and it opens in the right app, following your own rules.";
     public string DockDropHint => "Drop it here";
     public string DockDropRelease => "Release to open";
     public string DropKindDrive => "drive";
@@ -243,7 +243,7 @@ public sealed class EnglishStrings : IAppStrings
         TipId.ChooseApp => "Link several apps to one kind of item, and you can pick one on the dock when you drop.",
         TipId.AlwaysOpen => "When picking an app on the dock, turn on Always Open This Way to skip the question next time.",
         TipId.OpenHome => "Right-click the bean or your pet and choose Rules and Apps to see and edit them.",
-        TipId.HideDock => "Click the bean icon in the notification area to hide or show the dock.",
+        TipId.HideDock => "Click the Memopaw icon in the notification area to hide or show the dock.",
         _ => "Sign in to Google under Settings → Sync to keep your rules the same on other PCs.",
     };
     public string TipDontShowAgain => "Don't Show Again";

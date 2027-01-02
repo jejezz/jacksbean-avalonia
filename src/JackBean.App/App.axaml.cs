@@ -134,6 +134,7 @@ public partial class App : Application
         Drive = new DriveSyncService(Settings, Tokens(TokenStores.Google), PolicyStore, syncDirectory, new GoogleClient(AppIdentity.GoogleClientId, AppIdentity.GoogleClientSecret), AppVersion.Version);
         Migration = new GitHubMigration(Settings, Tokens(TokenStores.GitHub), PolicyStore, syncDirectory, AppVersion.Version, Drive);
         Startup = StartupRegistrations.Create(AppIdentity.FileName, AppIdentity.Id, AppIdentity.DisplayName, LaunchCommand.Current().WithAutostart());
+        if (!snapshot) Startup.RepairIfMissing();   // Jack’s Bean.app 을 Memopaw.app 으로 바꾼 PC
         var (notesPaths, notesGate) = (NotesPaths.In(PolicyStore.Directory), new NoteGate());   // 저장과 동기화가 같은 문을 쓴다
         Notes = new NoteBook(new NoteStore(notesPaths, notesGate));
         NotesCloud = new NotesCloud(Settings, Tokens(TokenStores.Notes), notesPaths, notesGate, Notes, new GoogleClient(AppIdentity.NotesGoogleClientId, AppIdentity.NotesGoogleClientSecret), AppVersion.Version,

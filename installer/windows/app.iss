@@ -10,7 +10,7 @@
 ; Windows treats the next version as a different application (breaking upgrade/uninstall). conventions/identity.md §5.
 
 #ifndef MyAppName
-  #define MyAppName "Jack’s Bean"
+  #define MyAppName "Memopaw"
 #endif
 #ifndef MyFileName
   #define MyFileName "JacksBean"
@@ -70,6 +70,11 @@ Name: "korean"; MessagesFile: "compiler:Languages\Korean.isl"
 [Files]
 ; Debug symbols (.pdb) are not shipped.
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+[InstallDelete]
+; Shortcuts from before the app was renamed (up to 0.11). Same AppId, so Setup upgrades in place but would leave these behind.
+Type: files; Name: "{autoprograms}\Jack’s Bean.lnk"
+Type: files; Name: "{autodesktop}\Jack’s Bean.lnk"
 
 [Icons]
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"

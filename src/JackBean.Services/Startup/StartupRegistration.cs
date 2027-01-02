@@ -14,6 +14,9 @@ public interface IStartupRegistration
 
     /// <summary>등록하거나(`true`) 지운다(`false`). 못 하면 false 와 이유.</summary>
     bool SetEnabled(bool enabled, out string? error);
+
+    /// <summary>등록된 앱이 그 자리에 없으면(이름이 바뀌었거나 옮겼다) 지금 앱으로 고쳐 등록한다. 있으면 그대로 둔다.</summary>
+    void RepairIfMissing() { }
 }
 
 /// <summary>자동 시작 때 실행할 명령: 실행 파일과 인자.</summary>
@@ -52,7 +55,7 @@ public static class StartupRegistrations
     {
         var launch = command ?? LaunchCommand.Current();
         if (OperatingSystem.IsWindows()) return new WindowsStartup(name, launch);
-        if (OperatingSystem.IsMacOS()) return new FileStartup(MacLaunchAgent.Path(id, homeOverride), MacLaunchAgent.Content(id, launch));
+        if (OperatingSystem.IsMacOS()) return new FileStartup(MacLaunchAgent.Path(id, homeOverride), MacLaunchAgent.Content(id, launch), MacLaunchAgent.Program);
         if (OperatingSystem.IsLinux()) return new FileStartup(LinuxAutostart.Path(name, homeOverride), LinuxAutostart.Content(displayName, launch));
         return new UnsupportedStartup();
     }
@@ -98,8 +101,17 @@ internal sealed class WindowsStartup(string name, LaunchCommand command) : IStar
 }
 
 /// <summary>macOS 와 Linux: 정해진 폴더에 파일 하나를 만들고 지운다.</summary>
-internal sealed class FileStartup(string path, string content) : IStartupRegistration
+internal sealed class FileStartup(string path, string content, Func<string, string?>? program = null) : IStartupRegistration
 {
+    public void RepairIfMissing()
+    {
+        try
+        {
+            if (program != null && File.Exists(path) && program(File.ReadAllText(path)) is { } registered && !File.Exists(registered)) SetEnabled(true, out _);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* 설정의 스위치로 고칠 수 있다 */ }
+    }
+
     public bool IsSupported => true;
 
     public bool IsEnabled() => File.Exists(path);
@@ -127,6 +139,10 @@ internal sealed class FileStartup(string path, string content) : IStartupRegistr
 
 public static class MacLaunchAgent
 {
+    /// <summary>등록 파일에 적힌 실행 파일. 읽지 못하면 null.</summary>
+    public static string? Program(string plist) =>
+        System.Text.RegularExpressions.Regex.Match(plist, @"<array>\s*<string>([^<]+)</string>") is { Success: true } m ? System.Net.WebUtility.HtmlDecode(m.Groups[1].Value) : null;
+
     public static string Path(string id, string? home = null) =>
         System.IO.Path.Combine(home ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "LaunchAgents", id + ".plist");
 

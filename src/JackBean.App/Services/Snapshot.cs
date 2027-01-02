@@ -249,6 +249,24 @@ static class Snapshot
         Press(1); Release(); Press(2); Release();
         await Task.Delay(600);
         log.Add($"two clicks open the board only: board={Find<Notes.NoteBoardWindow>() != null} panel={Notes.QuickMemoWindow.IsOpen}");
+        foreach (var had in new[] { "open", "closed" })   // 메모 칸의 [보드 열기]: 보드가 떠 있든 아니든 칸은 사라지고 적던 글은 남는다
+        {
+            if (had == "closed") Find<Notes.NoteBoardWindow>()!.Close();
+            Notes.QuickMemoWindow.Open();
+            await Task.Delay(400);
+            var quick = Find<Notes.QuickMemoWindow>()!;
+            quick.GetVisualDescendants().OfType<TextBox>().First().Text = "적다 만 글";
+            var open = quick.GetVisualDescendants().OfType<Button>().First(b => Equals(b.Content, Strings.Current.NoteOpenBoard));
+            open.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            await Task.Delay(500);
+            log.Add($"open board from the panel (board was {had}): board={Find<Notes.NoteBoardWindow>() != null} panel={Notes.QuickMemoWindow.IsOpen} draft={book.NewDraft?.Body}");
+        }
+        Notes.QuickMemoWindow.Open();
+        await Task.Delay(400);
+        Find<Notes.QuickMemoWindow>()!.GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("tool")).RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        await Task.Delay(300);
+        log.Add($"x closes the panel: {!Notes.QuickMemoWindow.IsOpen}, draft={book.NewDraft?.Body}");
+        await book.KeepDraftAsync(null, "");
         Press(1); MoveTo(70, true); MoveTo(40, true); Release();
         await Task.Delay(500);
         log.Add($"dragging opens nothing: {!Notes.QuickMemoWindow.IsOpen}");

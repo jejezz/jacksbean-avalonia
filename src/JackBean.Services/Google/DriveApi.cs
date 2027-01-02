@@ -19,7 +19,7 @@ public sealed class DriveApi(GoogleAuth auth, HttpMessageHandler? handler = null
     private const string Api = "https://www.googleapis.com/drive/v3";
     private const string Upload = "https://www.googleapis.com/upload/drive/v3";
     private const string FolderType = "application/vnd.google-apps.folder";
-    private const string FolderName = "Jack’s Bean";
+    private const string FolderName = "Memopaw";
     private const string Fields = "id,headRevisionId,trashed";
 
     private readonly HttpClient _http = new(handler ?? new HttpClientHandler(), disposeHandler: handler == null) { Timeout = TimeSpan.FromSeconds(30) };

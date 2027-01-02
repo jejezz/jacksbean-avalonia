@@ -164,7 +164,7 @@ public sealed class GoogleAuth : IDisposable
                 var ours = query.GetValueOrDefault("state") == state && (query.ContainsKey("code") || query.ContainsKey("error"));
                 if (ours) answer = query;
                 var body = ours
-                    ? $"<!doctype html><meta charset=\"utf-8\"><title>Jack’s Bean</title><body style=\"font:16px system-ui;padding:3em;text-align:center\">{WebUtility.HtmlEncode(donePage)}</body>"
+                    ? $"<!doctype html><meta charset=\"utf-8\"><title>Memopaw</title><body style=\"font:16px system-ui;padding:3em;text-align:center\">{WebUtility.HtmlEncode(donePage)}</body>"
                     : "";
                 var bytes = Encoding.UTF8.GetBytes(body);
                 await stream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 {(ours ? "200 OK" : "404 Not Found")}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {bytes.Length}\r\nConnection: close\r\n\r\n"), ct);

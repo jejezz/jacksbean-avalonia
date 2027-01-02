@@ -52,6 +52,25 @@ public class StartupTests
     }
 
     [Fact]
+    public void AMovedMacAppIsRegisteredAgainButAnExistingOneIsLeftAlone()
+    {
+        if (!OperatingSystem.IsMacOS()) return;
+        using var t = new TempDir();
+        var (old, now) = (Path.Combine(t.Path, "Jack’s Bean & Co"), Path.Combine(t.Path, "Memopaw"));
+        var plist = MacLaunchAgent.Path("art.test.jacksbean", t.Path);
+        IStartupRegistration Of(string exe) => StartupRegistrations.Create("JacksBeanTest", "art.test.jacksbean", "Memopaw", new LaunchCommand(exe, []), homeOverride: t.Path);
+        Of(now).RepairIfMissing();
+        Assert.False(File.Exists(plist));   // 켜지 않은 것을 켜지 않는다
+        File.WriteAllText(old, "");
+        Assert.True(Of(old).SetEnabled(true, out _));
+        Of(now).RepairIfMissing();
+        Assert.Equal(old, MacLaunchAgent.Program(File.ReadAllText(plist)));
+        File.Delete(old);
+        Of(now).RepairIfMissing();
+        Assert.Equal(now, MacLaunchAgent.Program(File.ReadAllText(plist)));
+    }
+
+    [Fact]
     public void WindowsRegistryRoundTripUsesAnIsolatedValueName()
     {
         if (!OperatingSystem.IsWindows()) return;

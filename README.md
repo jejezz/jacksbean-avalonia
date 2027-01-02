@@ -1,10 +1,10 @@
 <div align="center">
 
-<img src="src/JackBean.App/Assets/app_icon.png" alt="Jack’s Bean app icon" width="128">
+<img src="src/JackBean.App/Assets/app_icon.png" alt="Memopaw app icon" width="128">
 
-# Jack’s Bean
+# Memopaw
 
-**Drop a bean, grow a beanstalk** — a free, open-source **drag-and-drop launcher** for Windows, macOS and Linux: drop any file, folder or drive on a small always-on-top dock and it opens with the app *your rules* choose.
+**Your pet keeps your memos** — a free, open-source **desktop pet with memos and a drag-and-drop launcher** for Windows, macOS and Linux: click the pet to jot something down, or drop any file, folder or drive on it (or on a small always-on-top dock) and it opens with the app *your rules* choose.
 
 [![Latest release](https://img.shields.io/github/v/release/jejezz/jacksbean-avalonia?include_prereleases&label=release&style=flat-square&color=4c9dff)](https://github.com/jejezz/jacksbean-avalonia/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/jejezz/jacksbean-avalonia/total?style=flat-square&color=7c5cff)](https://github.com/jejezz/jacksbean-avalonia/releases)
@@ -42,7 +42,7 @@ Download the file for your OS from the [latest release](https://github.com/jejez
 | OS | File | Notes |
 |---|---|---|
 | Windows 10/11 (x64) | `JacksBean-<version>-windows-x64-setup.exe` | Not code-signed yet: SmartScreen shows “Windows protected your PC” — choose **More info → Run anyway**. |
-| macOS (Apple Silicon, 11.0+) | `JacksBean-<version>-macos-arm64.dmg` | Not notarized yet: **right-click → Open** once, or `xattr -dr com.apple.quarantine "/Applications/Jack’s Bean.app"`. |
+| macOS (Apple Silicon, 11.0+) | `JacksBean-<version>-macos-arm64.dmg` | Not notarized yet: **right-click → Open** once, or `xattr -dr com.apple.quarantine "/Applications/Memopaw.app"`. |
 | Linux (x64) | `JacksBean-<version>-linux-x64.tar.gz` | Unpack and run `./install.sh` (`--remove` uninstalls). X11/XWayland; the tray icon needs StatusNotifier support; no global shortcut. |
 
 Check a download with `SHA256SUMS.txt`: `shasum -a 256 -c SHA256SUMS.txt --ignore-missing`.

@@ -84,8 +84,8 @@ public sealed class KoreanStrings : IAppStrings
     public string MacMenuHideOthers => "기타 가리기";
     public string MacMenuShowAll => "모두 보기";
     public string MacMenuQuit(string app) => $"{app} 종료";
-    public string AboutTagline => "콩 하나를 떨어뜨리면 알맞은 앱으로 자랍니다";
-    public string AboutDescription => "화면 가장자리에 떠 있는 독에 드라이브, 폴더, 파일을 떨어뜨리면 규칙에 따라 알맞은 앱으로 열어 줍니다. 규칙은 직접 만들고 고칠 수 있습니다.";
+    public string AboutTagline => "펫이 곁에서 메모를 챙겨 줍니다";
+    public string AboutDescription => "펫을 누르면 메모를 적고, 두 번 누르면 메모 보드가 열립니다. 파일이나 폴더를 펫에 놓으면 내가 정한 규칙에 맞는 앱으로 열어 줍니다.";
     public string DockDropHint => "여기에 떨어뜨리세요";
     public string DockDropRelease => "놓으면 열립니다";
     public string DropKindDrive => "드라이브";
@@ -244,7 +244,7 @@ public sealed class KoreanStrings : IAppStrings
         TipId.ChooseApp => "한 종류에 앱을 여러 개 연결해 두면, 놓을 때 독에서 고를 수 있습니다.",
         TipId.AlwaysOpen => "독에서 앱을 고를 때 [항상 이렇게 열기]를 켜면 다음부터는 바로 그 앱으로 열립니다.",
         TipId.OpenHome => "콩이나 펫을 오른쪽 단추로 눌러 [규칙과 앱]을 고르면 규칙과 앱을 보고 고칠 수 있습니다.",
-        TipId.HideDock => "알림 영역의 콩 아이콘을 누르면 독을 숨기거나 다시 보일 수 있습니다.",
+        TipId.HideDock => "알림 영역의 Memopaw 아이콘을 누르면 독을 숨기거나 다시 보일 수 있습니다.",
         _ => "설정의 [동기화]에서 Google 에 로그인하면 규칙을 다른 PC 와 맞출 수 있습니다.",
     };
     public string TipDontShowAgain => "다시 보지 않기";

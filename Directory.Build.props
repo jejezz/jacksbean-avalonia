@@ -5,8 +5,9 @@
     <AppVersion>0.11.1</AppVersion>
     <AppBuild>23</AppBuild>
     <AppId>art.zoomon.jacksbean.avalonia</AppId>
-    <AppDisplayName>Jack’s Bean</AppDisplayName>
-    <!-- 실행 파일과 사용자 데이터 폴더(%APPDATA%\JacksBean 등)에 쓰는 공백 없는 이름. -->
+    <AppDisplayName>Memopaw</AppDisplayName>
+    <!-- 이름을 Jack’s Bean 에서 바꾼 뒤에도 그대로 둔다 — 설정·메모·업데이트가 이어진다.
+         실행 파일과 사용자 데이터 폴더(%APPDATA%\JacksBean 등)에 쓰는 공백 없는 이름. -->
     <AppFileName>JacksBean</AppFileName>
     <AppCopyrightHolder>Jongyun Ahn</AppCopyrightHolder>
     <AppFirstReleaseYear>2026</AppFirstReleaseYear>

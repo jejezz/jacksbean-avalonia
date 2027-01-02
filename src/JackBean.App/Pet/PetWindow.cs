@@ -307,7 +307,7 @@ internal sealed class PetWindow : Window
             if (!clicked) return;
             _click.Stop();
             if (_clicks == 1) _click.Start();
-            else if (_clicks == 2) { QuickMemoWindow.CloseIfOpen(); NoteBoardWindow.Open(); }
+            else if (_clicks == 2) NoteBoardWindow.Open();
             return;
         }
         _grabbed = false;

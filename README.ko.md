@@ -1,10 +1,10 @@
 <div align="center">
 
-<img src="src/JackBean.App/Assets/app_icon.png" alt="Jack’s Bean 앱 아이콘" width="128">
+<img src="src/JackBean.App/Assets/app_icon.png" alt="Memopaw 앱 아이콘" width="128">
 
-# Jack’s Bean
+# Memopaw
 
-**콩 하나를 떨어뜨리면 알맞은 앱으로 자랍니다** — 작은 독에 파일·폴더·드라이브를 끌어다 놓으면 *내가 정한 규칙*에 따라 알맞은 앱으로 열어 주는, Windows·macOS·Linux용 무료 오픈소스 **드래그 앤 드롭 런처**입니다.
+**펫이 곁에서 메모를 챙겨 줍니다** — 화면을 돌아다니는 펫을 누르면 메모를 적고, 펫이나 작은 독에 파일·폴더·드라이브를 끌어다 놓으면 *내가 정한 규칙*에 따라 알맞은 앱으로 열어 주는, Windows·macOS·Linux용 무료 오픈소스 **드래그 앤 드롭 런처**입니다.
 
 [![최신 릴리스](https://img.shields.io/github/v/release/jejezz/jacksbean-avalonia?include_prereleases&label=release&style=flat-square&color=4c9dff)](https://github.com/jejezz/jacksbean-avalonia/releases/latest)
 [![다운로드](https://img.shields.io/github/downloads/jejezz/jacksbean-avalonia/total?style=flat-square&color=7c5cff)](https://github.com/jejezz/jacksbean-avalonia/releases)
@@ -44,7 +44,7 @@
 | OS | 파일 | 참고 |
 |---|---|---|
 | Windows 10/11 (x64) | `JacksBean-<version>-windows-x64-setup.exe` | 아직 코드 서명이 없어서 SmartScreen이 “Windows의 PC 보호” 창을 띄웁니다. **추가 정보 → 실행**을 누르세요. |
-| macOS (Apple Silicon, 11.0 이상) | `JacksBean-<version>-macos-arm64.dmg` | 아직 공증 전이라 **우클릭 → 열기**로 한 번 여시거나 `xattr -dr com.apple.quarantine "/Applications/Jack’s Bean.app"` 을 실행하세요. |
+| macOS (Apple Silicon, 11.0 이상) | `JacksBean-<version>-macos-arm64.dmg` | 아직 공증 전이라 **우클릭 → 열기**로 한 번 여시거나 `xattr -dr com.apple.quarantine "/Applications/Memopaw.app"` 을 실행하세요. |
 | Linux (x64) | `JacksBean-<version>-linux-x64.tar.gz` | 압축을 풀고 `./install.sh`를 실행하세요(`--remove`로 제거). X11/XWayland에서 실행되고, 트레이 아이콘은 StatusNotifier를 지원하는 데스크톱에서 보이며 전역 단축키는 없습니다. |
 
 받은 파일은 `SHA256SUMS.txt`로 확인합니다: `shasum -a 256 -c SHA256SUMS.txt --ignore-missing`.

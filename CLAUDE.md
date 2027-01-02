@@ -1,7 +1,7 @@
-# Jack’s Bean (Avalonia)
+# Memopaw (Avalonia) — 옛 이름 Jack’s Bean
 
 Flutter 판(`jacksbean-flutter`, 개발 종료)에서 C#/Avalonia(.NET 10)로 옮겨 온 프로젝트 — 이제 이쪽이 제품이고 Flutter 판에 맞출 필요가 없다(호환 코드는 두지 않는다).
-표시 이름 `Jack’s Bean`(U+2019), 식별자 `art.zoomon.jacksbean.avalonia`, 사용자 데이터 폴더 `JacksBean`(정책 파일 `policy.<os>.json`, 설정은 같은 폴더의 `settings.json`).
+표시 이름 `Memopaw`(2027-01-02 에 `Jack’s Bean` 에서 바꿨다 — **보이는 이름만**. 식별자·데이터 폴더·실행 파일·배포 파일·저장소 이름은 그대로 둬야 설정과 업데이트가 이어진다), 식별자 `art.zoomon.jacksbean.avalonia`, 사용자 데이터 폴더 `JacksBean`(정책 파일 `policy.<os>.json`, 설정은 같은 폴더의 `settings.json`).
 
 **구조·스타일은 형제 프로젝트 `../daylight-commander-avalonia`를 따른다.** 새 화면·설정·업데이트를 만들 때 먼저 거기서 같은 것을 찾아 가져온다
 (`ThemeService`, `UiScale`, `Strings`/`IAppStrings`, `DialogBase`, `SettingsWindow`, `AboutDialog`, `LicensesWindow`, `WindowPlacementHelper`, `Updates/`).
@@ -40,7 +40,7 @@ Flutter 판(`jacksbean-flutter`, 개발 종료)에서 C#/Avalonia(.NET 10)로 �
 설정 창 "동기화" 구역: **Google 로그인 → [지금 동기화]**(홈 창 정책 카드에도 같은 버튼). **버튼으로 직접**만 한다(자동 동기화 없음). 공통 설계는 application-release-templates 의 `GOOGLE_DRIVE_SYNC.md`, 등록 방법은 [docs/GOOGLE_SETUP.md](docs/GOOGLE_SETUP.md).
 - **로그인**(`Services/Google/GoogleAuth`): 기본 브라우저에서 승인하고 `http://127.0.0.1:임의 포트` 로 돌려받는다(PKCE, `state` 확인). 권한은 **`drive.file` 하나** — 넓히지 않는다(Google 심사 대상이 된다). 갱신 토큰은 **OS 보안 저장소에만**(`ITokenStore`: Windows 자격 증명 관리자 · macOS 키체인 · Linux `secret-tool`, 없으면 이번 실행 동안만 메모리), 액세스 토큰은 메모리에만. 설정 파일에는 계정 이름(`sync_account`)만. 로그아웃은 이 PC 의 토큰만 지운다 — Google 의 revoke 는 다른 PC 의 로그인까지 풀어서 부르지 않는다.
 - **빌드에 넣는 값**: `Directory.Build.targets` 가 모든 빌드에서 `dart_defines.local.json`(git 제외) → 환경 변수 `DART_DEFINES_LOCAL_JSON`(CI) → 비공개 저장소 `app-build-secrets` 순으로 찾아 `AppIdentity.GoogleClientId/Secret` 에 넣는다. 없으면 Release 는 멈추고 Debug 는 동기화가 꺼진 채 계속한다. 값 없이 Release 를 만들려면 `GOOGLE_CLIENT_OPTIONAL=1`. 값은 저장소·로그에 적지 않는다.
-- **저장**(`DriveApi`, `DrivePolicyRemote`): Drive 의 "Jack’s Bean" 폴더에 `policy.<os>.json` 하나. 이름이 아니라 `appProperties.jacksbean` 표식으로 찾는다. 처음 올리기가 겹쳐 파일이 둘이면 먼저 만든 것에 합치고 나머지는 휴지통으로 보낸다.
+- **저장**(`DriveApi`, `DrivePolicyRemote`): Drive 의 "Memopaw" 폴더(이름을 바꾸기 전에 만든 것은 "Jack’s Bean")에 `policy.<os>.json` 하나. 이름이 아니라 `appProperties.jacksbean` 표식으로 찾는다. 처음 올리기가 겹쳐 파일이 둘이면 먼저 만든 것에 합치고 나머지는 휴지통으로 보낸다.
 - **동기화**(`DriveSyncService` → `PolicySync` → `IPolicyRemote`): 원격·이 PC·base(`sync/base.<os>.<파일 ID>.json`)를 `PolicyMerger` 로 **앱·규칙 단위 3-way 합치기** → 이 PC 파일 고치기(`PolicyStore.ReplaceAsync`, 실행 취소 기록을 비운다) → 달라졌으면 올리기 → base 갱신. **Drive 에는 조건부 쓰기가 없어서** 올리기 직전에 버전을 다시 확인하고, 올린 뒤 버전 기록에서 내가 덮어쓴 다른 PC 의 버전을 찾아 다시 합친다. base 를 파일 ID 마다 두므로 원격 파일이 없어졌거나 다른 계정이어도 이 PC 의 규칙을 지우지 않는다(합집합). 깨졌거나 schema 가 다른 원격은 읽지도 쓰지도 않는다. 로그인 거절은 `NeedsReauth`, 네트워크 실패는 `Offline`.
 - **GitHub 에서 옮기기**(`GitHubMigration`, v0.5.0 까지의 `sync_repo` 가 남은 PC): GitHub 의 최신 것을 받아 합치고 → Drive 와 맞추고 → GitHub 파일에 표시(`moved_to`, `schema` 1000)를 sha 잠금으로 남기고 → 이 PC 의 GitHub 설정과 토큰을 지운다. 옛 앱은 모르는 schema 라 읽지도 덮어쓰지도 않는다. 표시 안의 내용(옮긴 때의 모습)은 다음 PC 가 base 로 쓴다. 표시의 파일이 로그인한 계정에 없으면 거절한다. 저장소를 못 쓰게 된 사람은 [GitHub 없이 시작…]. `Services/GitHub` 는 이 일에만 쓴다.
 - OS 별 파일을 각자 동기화한다(같은 OS 끼리 공유). 합치기 규칙: 한쪽만 바뀌면 그쪽, 양쪽이 다르게 바뀌면 `updated` 가 더 최근인 쪽(같으면 이 PC), 한쪽에서 지운 것은 이쪽이 그 뒤로 안 고쳤으면 따라 지우고 고쳤으면 남긴다, base 가 없으면(처음) 합집합. 합친 뒤 어긋난 것은 편집 때와 같은 규칙으로 고친다(확장자는 한 규칙에만, 드라이브·폴더·파일 규칙은 하나씩, 없는 앱은 규칙에서 뺌). 앱도 `updated` 를 가진다.
@@ -48,8 +48,8 @@ Flutter 판(`jacksbean-flutter`, 개발 종료)에서 C#/Avalonia(.NET 10)로 �
 
 ## 메모 (Memopaw 통합)
 **결정(2027-01-02)**: 이 앱과 폰 앱 `notes2hub-flutter` 의 이름을 **Memopaw** 로 합친다. 기능은 양쪽 다 그대로 두고, 데스크톱에는 메모를, 폰에는 앱 안에서 사는 펫을 더한다.
-이름·아이콘은 **마지막에** 바꾼다(앱 ID 와 데이터 폴더는 유지). 순서: 저장·동기화(끝) → 펫을 누르면 뜨는 메모 칸·보드와 기본 알람(끝) → Drive 연결(끝, 실제 계정 확인은 남음) → 나머지(휴지통 화면·이미지·버전 기록·링크) → 폰의 펫 → 이름.
-- **메모 칸**(`App/Notes/QuickMemoWindow`): 펫을 한 번 누르면 옆에 뜬다(`SidePlacement` — 화면 가운데 쪽, 아래 끝 맞춤). Enter 저장(칸은 열어 둔다) · Shift+Enter 줄바꿈 · Esc 나 펫을 다시 눌러 닫기. 다른 앱을 눌러도 닫지 않는다(보면서 옮겨 적게). 떠 있는 동안 펫은 멈춘다(`PetWindow.Talk` 는 말풍선과 겹칠 수 있어 수를 센다). 저장하지 않고 닫은 글은 초안으로 남는다. 한글 조합 중의 Enter 는 `MemoText.CommitAsync` 가 마지막 글자를 기다린다.
+데스크톱의 이름은 바꿨고(앱 ID 와 데이터 폴더는 유지) 아이콘은 시안을 고르는 중이다. 폰 앱은 아직 Notes2Hub 다. 순서: 저장·동기화(끝) → 펫을 누르면 뜨는 메모 칸·보드와 기본 알람(끝) → Drive 연결(끝, 실제 계정 확인은 남음) → 나머지(휴지통 화면·이미지·버전 기록·링크) → 폰의 펫 → 이름.
+- **메모 칸**(`App/Notes/QuickMemoWindow`): 펫을 한 번 누르면 옆에 뜬다(`SidePlacement` — 화면 가운데 쪽, 아래 끝 맞춤). Enter 저장(칸은 열어 둔다) · Shift+Enter 줄바꿈 · Esc·X·펫을 다시 눌러 닫기. 보드를 열면 어디서 열었든 칸은 닫힌다(`NoteBoardWindow.Open`). 다른 앱을 눌러도 닫지 않는다(보면서 옮겨 적게). 떠 있는 동안 펫은 멈춘다(`PetWindow.Talk` 는 말풍선과 겹칠 수 있어 수를 센다). 저장하지 않고 닫은 글은 초안으로 남는다. 한글 조합 중의 Enter 는 `MemoText.CommitAsync` 가 마지막 글자를 기다린다.
   적는 동안 비슷한 메모를 둘까지 보이고 [여기에 이어 쓰기]로 그 메모에 붙인다(같은 목록을 다시 만들지 않게).
 - **보드**(`NoteBoardWindow`, 펫 두 번 누르기 · 펫/독/트레이 메뉴 · 홈 창 앱 바 · `--board`): 적는 칸이 곧 찾는 칸이다 — 적으면 맞는 메모만 보이고 [여기에 이어 쓰기] 또는 [새로 저장](Enter). 그 아래 자주 쓰는 키워드 8개(누르면 모으기, 다시 누르면 풀기).
   묶음은 북마크 · 오늘 · 일주일 · 한 달 · 일 년 안 · 그 전(`NoteBoard.Arrange`, 달력이 아니라 지난 날수). 메모마다 **나이 색 발자국**(`PawMark`, `AppPaw0~4` ← `Domain/Theme/AgeColors`)이 있고 키워드 칩은 같은 계열의 옅은 바탕(`AppAge0~4`)에 짙은 글자(`AppOnAge`)다. 진하게 채우면 눈이 아프다고 해서 낮췄다 — 바탕은 부드럽게, 글자는 또렷하게. 일주일이 지난 메모는 제목과 키워드만 보인다. 제목을 누르면 펼쳐져 키워드 빼기·더하기, 북마크, 맨 앞으로, 글 고치기(`NoteEditDialog`), 휴지통. 휴지통은 알림의 [실행 취소]로만 되살린다 — 휴지통 화면은 아직 없다.
@@ -101,7 +101,7 @@ Flutter 판(`jacksbean-flutter`, 개발 종료)에서 C#/Avalonia(.NET 10)로 �
 
 ## 트레이·전역 단축키·시작 프로그램
 **시작 프로그램**(로그인할 때 자동 시작)은 설정 창 "동작" 구역의 스위치다(`Services/Startup`). 등록 여부는 설정 파일이 아니라 OS 의 등록이 원본이다(스위치가 늘 실제 상태를 보인다): Windows `HKCU\…\Run` 값, macOS `~/Library/LaunchAgents/<앱 ID>.plist`, Linux `~/.config/autostart/jacksbean.desktop`.
-실행 명령은 지금 실행 중인 앱의 경로(`LaunchCommand.Current` — 개발 중 `dotnet run` 이면 `dotnet "…dll"`). 등록하지 못하면 알림을 띄우고 스위치를 되돌린다.
+macOS 에서 등록된 앱이 없어졌으면(이름이 바뀐 `Memopaw.app`) 시작할 때 지금 앱으로 고쳐 등록한다(`RepairIfMissing`). 실행 명령은 지금 실행 중인 앱의 경로(`LaunchCommand.Current` — 개발 중 `dotnet run` 이면 `dotnet "…dll"`). 등록하지 못하면 알림을 띄우고 스위치를 되돌린다.
 알림 영역 아이콘(`Tray/TrayService`, Avalonia `TrayIcon` — macOS 는 메뉴 막대; 그림은 독과 같은 "새싹이 난 콩" `dock_icon.png`)이 항상 있다: 누르면 독 숨기기·보이기, 메뉴는 독 숨기기·보이기 / 홈 / 설정 / 정보 / 종료. 독 메뉴에도 [독 숨기기]가 있다(`DockWindow.ToggleVisible`, 숨겨도 위치는 기억하고 다음 실행에는 다시 보인다).
 전역 단축키 **Ctrl+Alt+J**(독 숨기기·보이기)는 설정 창 "동작" 구역의 스위치로 켠다(`global_hotkey`, 기본 꺼짐 — 다른 앱과 겹칠 수 있어서). `Services/Hotkeys`: Windows 만(`WindowsGlobalHotkey` — 전용 스레드에서 `RegisterHotKey` + 메시지 루프), 그 밖의 OS 는 `IsSupported=false` 라 설정 항목이 숨는다(macOS 는 접근성 권한, Linux Wayland 는 막혀 있다). 등록에 실패하면(다른 앱이 쓰는 중) 알림을 띄우고 설정을 다시 끈다(`HotkeyService`). 조합을 바꾸는 화면은 아직 없다.
 
@@ -160,7 +160,7 @@ Windows 설치 프로그램(`installer/windows/app.iss`)은 트레이에 숨어 
 - **아이콘(icons.md)**: Phosphor Duotone 하나(`Icons/DuoIcon`). 쓸 아이콘은 `scripts/gen-phosphor-icons.py`의 `ICONS`에 더하고 다시 돌린다(`PhosphorIcons.g.cs`는 직접 고치지 않는다). 단, `+` `x` `✓` 같은 단순 기호는 18px 에서 채움 사각형이 윤곽을 흐리므로 `OUTLINE_ONLY` 에 넣어 **윤곽 층만** 쓴다(규약 "Duotone 하나로 통일"의 이 앱 한정 예외 — 같은 duotone 파일의 윤곽 층이라 선 모양은 같다).
 - **설정**: 저장 키 `theme_mode accent_palette text_scale app_locale ui_font_family memo_font_family memo_text_scale memo_sync_account memo_sync_last_at memo_auto_sync window_placement dock_position global_hotkey sync_repo sync_login sync_last_at startup_tips startup_tips_next dock_dropped_once recent_history pet_enabled pet_kind pet_pinned pet_pin_minutes pet_pinned_until pet_position`. `SettingsController.Update(...)`로 바꾸면 바로 적용·(모아서)저장되고 열린 모든 창이 따라온다.
 - **창 위치**: 홈 창은 `PlacementMath`로 기억·복원(window-placement.md), 새 독립 창은 `WindowPlacementHelper.OpenNear`.
-- **창 제목**: 홈 창(앱 창)은 `Jack’s Bean`, 그 밖의 보조 창·대화상자는 항상 `창 이름 — Jack’s Bean`(`WindowTitle.Of`). 새 창을 만들면 이것으로 제목을 정한다.
+- **창 제목**: 홈 창(앱 창)은 `Memopaw`, 그 밖의 보조 창·대화상자는 항상 `창 이름 — Memopaw`(`WindowTitle.Of`). 새 창을 만들면 이것으로 제목을 정한다.
 - **제목 표시줄과 앱 바**: 규약 `title-bar.md`를 적용했다(2026-12-30). OS가 그리는 제목 표시줄을 `Platform/TitleBarStyle`(규약 템플릿 사본)이 바로 아래 면과 같은 색으로 칠하고, 창 테두리는 구분선 색을 섞은 색이다. 홈 창과 텍스트 에디터만 제목을 숨긴다. 앱 바의 포커스 물들임은 없앴다. 독·펫·스낵바·대화상자는 OS 제목 표시줄이 없어 대상이 아니다. 새 OS 창을 만들면 생성자에서 `TitleBarStyle.Attach`를 부른다. macOS는 **미확인**, Linux는 그대로다.
 - **단축키**: 설정 ⌘,/Ctrl+, · 정보 F1 · 새로 고침 F5/⌘R · 창 닫기 ⌘W · 대화상자 Esc. macOS 메뉴 막대에 정보·설정·종료.
 - **업데이트**: 형제 앱과 같은 흐름(`Services/Updates` + `App/Updates`). 시작 5초 뒤, 그리고 켜져 있는 동안 계속 하루 1회 자동 확인(`UpdateSchedule` 이 1시간마다 24시간이 지났는지 본다). 알림은 홈 창이 있으면 대화상자, **펫만 있으면 펫 위의 말풍선**(`UpdateBubble` — [자세히]가 대화상자를 열고 X 는 "나중에"; 저절로 닫히지 않고 포커스를 가져가지 않는다; 떠 있는 동안 펫은 `PetWindow.Talk` 로 제자리에 머물고 손으로 옮기면 말풍선이 따라간다; 펫이 숨거나 파일을 받으면 닫혔다가 다시 나오면 또 알린다), 독이면 독에 대화상자. 숨겨 두었으면 나타날 때까지 기다린다, 정보 창의 [업데이트 확인]. 서버 주소는 `AppUpdateServer`(`-p:AppUpdateServer=`로 바꿈, 빈 값이면 끔).
@@ -173,7 +173,7 @@ dotnet run --project src/JackBean.App            # --home --board --settings --a
 ./scripts/publish-aot.sh                          # NativeAOT 게시 → publish/aot/JacksBean (의존성을 더할 때마다 확인)
 dotnet src/JackBean.App/bin/Debug/net10.0/JacksBean.dll --snapshot <폴더>   # 모드·색·크기·언어를 바꿔 가며 창을 PNG 로 저장(설정·정책은 매번 새 임시 폴더 — 실제 설정을 건드리지 않는다)
 ```
-테스트 749개(Domain 297 · Services 438 · Data 14, 조사 기록 `docs/TEST_AUDIT.md`). 앱이 실행 중이면 실행 파일이 잠기므로 `dotnet test tests/<프로젝트>`로 개별 실행.
+테스트 750개(Domain 297 · Services 439 · Data 14, 조사 기록 `docs/TEST_AUDIT.md`). 앱이 실행 중이면 실행 파일이 잠기므로 `dotnet test tests/<프로젝트>`로 개별 실행.
 
 ## VS Code 프로필 도구 (`vscode-profile`, Windows 전용·선택)
 Code Profiler(Flutter)를 옮긴 내장 도구. 프로젝트 폴더를 분석해 VS Code 프로필·확장·`.vscode/settings.json` 을 추천하고, 확인을 받아 적용한 뒤 `code --profile` 로 연다.

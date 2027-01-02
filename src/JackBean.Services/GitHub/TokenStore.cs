@@ -158,7 +158,7 @@ internal sealed class SecretToolStore(string service) : ITokenStore
 
     public void Write(string token)
     {
-        var r = ProcessUtil.Run("secret-tool", ["store", "--label=Jack's Bean sign-in", "service", service, "account", "github"], stdin: token);
+        var r = ProcessUtil.Run("secret-tool", ["store", "--label=Memopaw sign-in", "service", service, "account", "github"], stdin: token);
         if (r.ExitCode != 0) throw new IOException($"보안 저장소에 저장하지 못했습니다: {r.Error.Trim()}");
     }
 

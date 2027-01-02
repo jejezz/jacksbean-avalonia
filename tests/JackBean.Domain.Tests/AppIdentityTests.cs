@@ -7,7 +7,7 @@ public class AppIdentityTests
     [Fact]
     public void 표시_이름과_파일_이름은_규약대로다()
     {
-        Assert.Equal("Jack’s Bean", AppIdentity.DisplayName);
+        Assert.Equal("Memopaw", AppIdentity.DisplayName);
         Assert.Equal("JacksBean", AppIdentity.FileName);   // 사용자 데이터 폴더 이름
         Assert.DoesNotContain(' ', AppIdentity.FileName);
     }

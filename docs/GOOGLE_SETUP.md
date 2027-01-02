@@ -9,7 +9,7 @@
 
 ## 2. Google Auth Platform
 
-1. [개요](https://console.cloud.google.com/auth/overview) → 시작: 앱 이름 `Jack’s Bean`, 대상은 **외부(External)**.
+1. [개요](https://console.cloud.google.com/auth/overview) → 시작: 앱 이름 `Memopaw`(지금 등록된 이름은 `Jack’s Bean` — 릴리스 전에 [브랜딩](https://console.cloud.google.com/auth/branding)에서 고친다), 대상은 **외부(External)**.
 2. [데이터 액세스](https://console.cloud.google.com/auth/scopes): `https://www.googleapis.com/auth/drive.file` **하나만**.
 3. [브랜딩](https://console.cloud.google.com/auth/branding):
 
