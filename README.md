@@ -47,7 +47,7 @@ Download the file for your OS from the [latest release](https://github.com/jejez
 
 Check a download with `SHA256SUMS.txt`: `shasum -a 256 -c SHA256SUMS.txt --ignore-missing`.
 
-**Memos**: click your pet to jot something down and press Enter. Similar memos show up as you type, so you can add to one instead of starting over. Double-click your pet for the memo board: every memo gets keywords automatically, and the colour of its paw shows how old it is. Set an alarm and your pet reminds you. Memos are stored on this PC; sign in with Google under *Settings → Memo* to sync them with the Notes2Hub phone app through your own Google Drive. With the dock, use the right-click menu.
+**Memos**: click your pet to jot something down and press Enter. Similar memos show up as you type, so you can add to one instead of starting over. Double-click your pet for the memo board: every memo gets keywords automatically, and the colour of its paw shows how old it is. Set an alarm and your pet reminds you. Memos are stored on this PC; sign in with Google under *Settings → Memos* to sync them with the Notes2Hub phone app through your own Google Drive. With the dock, use the right-click menu.
 
 **First run**: drop something on the dock (the small circle at the screen edge). Double-click it, or use the tray icon, to open the home window where rules and apps live. Your policy is a plain JSON file (`policy.<os>.json`) in the user data folder `JacksBean`.
 
