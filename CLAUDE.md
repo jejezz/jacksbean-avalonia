@@ -78,7 +78,7 @@ Flutter 판(`jacksbean-flutter`, 개발 종료)에서 C#/Avalonia(.NET 10)로 �
 - **모습**(`pet_kind`: `bean`·`cat`(줄무늬)·`bicolor`(얼룩)·`dog`·`poodle`, 기본 콩): **한 번에 하나만** 나오고 설정이나 펫 메뉴의 [펫 바꾸기]로 바꾼다(사용자가 정한 것 — v0.5.0 은 여럿이 함께 다니게 했다가 다음 판에서 바꿨다). 창은 그대로 두고 그 자리에서 그림과 평소 성격만 바뀐다(`PetWindow.Become`, `PetNature`: 고양이는 뛰고 자고, 강아지는 빨리 많이 걷는다). 한자리의 독은 늘 콩이다.
   고양이·강아지는 **사용자가 만든 시안 SVG**(`Assets/Pets/{cat,bicolor,dog,poodle}.svg`, 서 있는 자세 하나)가 원본이다. `PetArt` 가 부위(`id`, 회전 중심 `data-pivot`)별로 읽고 `PetSprite.Animal.cs` 가 부위를 돌리고 옮겨 모든 자세를 만든다 — 생김새는 SVG 만, 움직임은 코드만 고친다. 앉은 자세만은 선 부위로 모양이 안 나와 따로 그린 부위(`sit_torso`·`sit_leg_back`·`sit_leg_front_{far,near}`)를 쓴다: 앞다리는 머리가 아니라 **어깨에서** 이어져 보여야 한다(머리를 들어 가슴을 드러낸다 — 서거나 걸을 때도 `HeadLift`). 가까운 쪽 다리의 윤곽선은 몸통 안으로 길게 올리지 않는다(다리가 따로 붙은 조각처럼 보인다). 네 그림의 부위 이름은 같아야 하고, 눈·입은 머리 안의 `eyes`·`mouth` 묶음이다(감기·벌리기는 코드가 그린다). 기분 색은 털색에 섞는다(`PetArt.Tint`). 원본이 창에 꽉 차서 0.88 배로 그린다. 부위를 그대로 둘 때는 `Place.Rest`(`default` 는 크기 0). 왼쪽은 그림 전체를 뒤집는다(Z 같은 몸 밖 표시는 빼고). 모양을 바꾸면 `--snapshot` 의 `pet-poses-{bean,cat,bicolor,dog,poodle}.png` 로 모든 자세를 본다. 새 모습은 시안을 먼저 사용자에게 보인다.
 - **기분**: 배터리 20% 이하(충전 중 아님) → 시들고 주로 잔다 · CPU 70% 이상 → 붉어져 땀 흘리며 뛴다 · 충전 중 → 번개, 자주 뛰어오른다. 꺼지는 값은 다르다(25%·50%).
-- **조작**: 누르기 = 메모 칸(0.25초 기다린다 — 두 번 누르기일 수 있다), 커서로 좌우로 문지르기 = 쓰다듬기(`PetRub`), 끌기 = 집어 들기(놓으면 던져진다), 두 번 누르기 = 메모 보드, 오른쪽 누르기 = 메뉴([독으로 바꾸기] = 한자리의 독으로). **펫일 때는 최근 작업 목록이 없다**(누르기를 메모 칸이 쓴다).
+- **조작**: 누르기 = 바로 좋아하고(`PetBrain.Pet`, 1.3초 — 메모 칸이 열리고 닫혀도 끊기지 않는다) 메모 칸(0.25초 기다린다 — 두 번 누르기일 수 있다), 커서로 좌우로 문지르기 = 쓰다듬기(`PetRub`), 끌기 = 집어 들기(놓으면 던져진다), 두 번 누르기 = 메모 보드, 오른쪽 누르기 = 메뉴([독으로 바꾸기] = 한자리의 독으로). **펫일 때는 최근 작업 목록이 없다**(누르기를 메모 칸이 쓴다).
 - **제자리에 가만히 있기**(`pet_pinned`, 기본 꺼짐 — 펫 메뉴와 설정 "화면 펫"): 걷기·뛰기·떨어지기만 멈추고 앉았다 섰다(`PetAction.Stand`)·졸기·꼬리·눈 깜박임은 남긴다(`PetBrain.Pin`). 공중이어도 그 자리에 머물고 창을 옮겨도 따라가지 않으며, 끌어다 놓으면 그곳이 새 자리(`pet_position` = 발바닥 좌표, 이 PC 전용)다. 화면 밖이면 보일 때만 안으로 끌어들인다(`PetSpot.Fit` — 저장한 값은 그대로라 모니터를 다시 꽂으면 돌아간다).
   시간은 10분·30분·1시간·3시간·계속(`pet_pin_minutes`, 0 = 계속)이고 끝나는 시각(`pet_pinned_until`)이 지나면 저절로 풀린다. 바꿀 때는 `AppSettings.PinPet`/`UnpinPet` 만 쓴다.
 - **파일을 놓으면** 펫이 숨고 그 자리에 독이 나와(`DockWindow.ServeGuest`) 결과·앱 고르기를 맡은 뒤 펫에게 돌려준다(`GuestEnded`). 이때의 자리는 `dock_position` 에 저장하지 않는다. 목록이 화면 아래로 넘치면 독이 위로 올라간다(`_idleTop` 으로 돌아온다).
@@ -174,7 +174,7 @@ dotnet run --project src/JackBean.App            # --home --board --settings --a
 ./scripts/publish-aot.sh                          # NativeAOT 게시 → publish/aot/JacksBean (의존성을 더할 때마다 확인)
 dotnet src/JackBean.App/bin/Debug/net10.0/JacksBean.dll --snapshot <폴더>   # 모드·색·크기·언어를 바꿔 가며 창을 PNG 로 저장(설정·정책은 매번 새 임시 폴더 — 실제 설정을 건드리지 않는다)
 ```
-테스트 750개(Domain 297 · Services 439 · Data 14, 조사 기록 `docs/TEST_AUDIT.md`). 앱이 실행 중이면 실행 파일이 잠기므로 `dotnet test tests/<프로젝트>`로 개별 실행.
+테스트 751개(Domain 298 · Services 439 · Data 14, 조사 기록 `docs/TEST_AUDIT.md`). 앱이 실행 중이면 실행 파일이 잠기므로 `dotnet test tests/<프로젝트>`로 개별 실행.
 
 ## VS Code 프로필 도구 (`vscode-profile`, Windows 전용·선택)
 Code Profiler(Flutter)를 옮긴 내장 도구. 프로젝트 폴더를 분석해 VS Code 프로필·확장·`.vscode/settings.json` 을 추천하고, 확인을 받아 적용한 뒤 `code --profile` 로 연다.

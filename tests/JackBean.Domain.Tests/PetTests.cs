@@ -190,6 +190,22 @@ public class PetTests
         Assert.Equal(800, pet.Y);
     }
 
+    [Fact]
+    public void 좋아하는_중에_말풍선이_닫혀도_마저_좋아하고_내려간다()
+    {
+        var pet = Landed(Terrain(Win(7, 200, 300, 600, 300)));
+        pet.Pin(true);
+        pet.Pet();
+        pet.Pin(false);
+        Assert.Equal(PetAction.Happy, pet.Action);
+        Run(pet, 1);
+        Assert.Equal(PetAction.Happy, pet.Action);
+        var fell = false;
+        Run(pet, 1, () => fell |= pet.Action == PetAction.Fall);
+        Assert.True(fell);
+        Assert.NotEqual(PetAction.Happy, pet.Action);
+    }
+
     [Theory]
     [InlineData(500, 400, 500, 400)]
     [InlineData(-50, 10, 0, 80)]          // 왼쪽 위 밖 — 키만큼 띄운다

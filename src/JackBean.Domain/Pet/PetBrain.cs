@@ -48,7 +48,7 @@ public sealed class PetBrain(Random random)
         Pinned = pinned;
         _ground = null;
         if (Action is PetAction.Held or PetAction.Eat) return;   // 놓거나 파일을 거둘 때 이어진다
-        if (!pinned) Drop(0, 0);
+        if (!pinned) { if (Action != PetAction.Happy) Drop(0, 0); }   // 좋아하는 중이면 마저 하고 내려간다(Step)
         else if (Action is PetAction.Walk or PetAction.Jump or PetAction.Fall) Decide();
     }
 
@@ -92,7 +92,7 @@ public sealed class PetBrain(Random random)
         if (Pinned) Decide(); else Drop(vx, vy);
     }
 
-    /// <summary>쓰다듬었다(커서로 문지르기, <see cref="PetRub"/>).</summary>
+    /// <summary>쓰다듬었다(누르거나 커서로 문지르기, <see cref="PetRub"/>).</summary>
     public void Pet()
     {
         if (_ground == null && !Pinned) return;
@@ -117,7 +117,8 @@ public sealed class PetBrain(Random random)
             case PetAction.Jump: Fly(dt); break;
             case PetAction.Fall: FallDown(dt); break;
             case PetAction.Sit or PetAction.Stand or PetAction.Sleep or PetAction.Happy:
-                if ((_left -= dt) <= 0) Decide();
+                if ((_left -= dt) > 0) break;
+                if (_ground == null && !Pinned) Drop(0, 0); else Decide();
                 break;
         }
     }

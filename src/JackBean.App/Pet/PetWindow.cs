@@ -76,7 +76,12 @@ internal sealed class PetWindow : Window
         _sprite.PointerReleased += (_, e) => { if (e.InitialPressMouseButton == MouseButton.Left) LetGo(clicked: true); };
         _sprite.PointerCaptureLost += (_, _) => LetGo();
         _sprite.PointerExited += (_, _) => _rub.Reset();
-        _click.Tick += (_, _) => { _click.Stop(); QuickMemoWindow.Toggle(); };
+        _click.Tick += (_, _) =>
+        {
+            _click.Stop();
+            QuickMemoWindow.Toggle();
+            if (_brain.Action != PetAction.Happy) _brain.Pet();   // 공중에서 눌렸으면 이제 멈췄으니 좋아한다
+        };
 
         DragDrop.SetAllowDrop(this, true);
         AddHandler(DragDrop.DragEnterEvent, (_, _) => _brain.OfferFood(true));
@@ -305,6 +310,7 @@ internal sealed class PetWindow : Window
         if (!_grabbed)
         {
             if (!clicked) return;
+            _brain.Pet();   // 무엇을 열든 누르면 바로 좋아한다
             _click.Stop();
             if (_clicks == 1) _click.Start();
             else if (_clicks == 2) NoteBoardWindow.Open();
