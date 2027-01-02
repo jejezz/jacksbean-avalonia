@@ -35,7 +35,7 @@ internal sealed class PetWindow : Window
     private readonly IDesktopWindows _windows = DesktopWindowSources.Create();
     private readonly SystemVitals _vitals = new();
     private TimeSpan _last, _windowsAt = TimeSpan.MinValue, _vitalsAt = TimeSpan.MinValue;
-    private bool _reading, _placed;
+    private bool _reading, _placed, _talking;
 
     private readonly MenuItem _home = new(), _settings = new(), _about = new(), _change = new(), _pin = new(), _roam = new() { ToggleType = MenuItemToggleType.Radio }, _stay = new(), _hide = new(), _quit = new();
 
@@ -129,9 +129,20 @@ internal sealed class PetWindow : Window
         foreach (var (minutes, item) in _pinTimes) item.IsChecked = pinned && minutes == settings.PetPinMinutes;
         _roam.IsChecked = !pinned;
         PlaceFirst();
-        _brain.Pin(pinned);
+        _brain.Pin(pinned || _talking);
         if (!pinned || _grabbed) return;   // 끄는 중이면 놓을 때 적는다
         if (spot is null) KeepSpot(); else StandAt(spot);
+    }
+
+    /// <summary>말풍선을 띄워도 되는 때 — 뛰거나 떨어지거나 들려 있지 않고, 메뉴나 대화상자가 붙어 있지 않다.</summary>
+    public bool CanTalk => IsVisible && !_grabbed && ContextMenu?.IsOpen != true && OwnedWindows.Count == 0
+        && _brain.Action is not (PetAction.Jump or PetAction.Fall or PetAction.Held or PetAction.Eat);
+
+    /// <summary>머리 위에 말풍선이 떠 있는 동안 제자리에 머문다. 사용자가 고른 "가만히 있기" 설정은 건드리지 않는다.</summary>
+    public void Talk(bool talking)
+    {
+        _talking = talking;
+        _brain.Pin(talking || App.Settings.Value.PetPinned);
     }
 
     private void KeepSpot()
@@ -229,7 +240,7 @@ internal sealed class PetWindow : Window
                 (PetTerrain.Build(_windows.Read(), areas, size), readVitals ? _vitals.Read() : (PetVitals?)null));
             _brain.SetLedges(ledges);
             // 모니터가 빠지면 남은 화면으로, 다시 꽂으면 정해 둔 자리로.
-            if (_brain.Pinned && !_grabbed && App.Settings.Value.PetSpot is { } spot) StandAt(spot);
+            if (App.Settings.Value.PetPinned && !_grabbed && App.Settings.Value.PetSpot is { } spot) StandAt(spot);
             if (vitals is { } v) _brain.Observe(v);
         }
         finally { _reading = false; }

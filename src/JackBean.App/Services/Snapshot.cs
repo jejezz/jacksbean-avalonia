@@ -139,6 +139,7 @@ static class Snapshot
             log.Add($"pet windows: {((Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)Application.Current!.ApplicationLifetime!).Windows.Count(w => w is Pet.PetWindow)}");
             Save(companion.Anchor, Path.Combine(dir, $"pet-PetWindow-{kind.ToString().ToLowerInvariant()}.png"));
         }
+        await BubbleShotsAsync(dir, (Pet.PetWindow)companion.Anchor, log);
         App.Settings.Update(x => x.PinPet(0, DateTimeOffset.Now));   // 떨어지는 중이어도 그 자리에 멈춘다
         await Task.Delay(400);
         Note("pinned");
@@ -172,6 +173,38 @@ static class Snapshot
         Note("dock");
         log.Add($"dock position kept: {savedDock == App.Settings.Value.Dock}");
         await File.WriteAllLinesAsync(Path.Combine(dir, "pet.txt"), log);
+    }
+
+    /// <summary>펫 위의 새 버전 말풍선: 떠 있는 동안 펫이 멈추는지, 옮기면 따라가는지, 위에 자리가 없으면 아래로 가는지, 펫이 숨으면 닫히는지.</summary>
+    static async Task BubbleShotsAsync(string dir, Pet.PetWindow pet, List<string> log)
+    {
+        for (var i = 0; i < 50 && !pet.CanTalk; i++) await Task.Delay(200);
+        var bubble = new Updates.UpdateBubble(pet, Strings.Current.UpdateBubble("0.12.0"));
+        var answer = bubble.AskAsync();
+        await Task.Delay(500);
+        void Note(string step) => log.Add($"bubble {step}: {bubble.Position} size={bubble.Bounds.Size} pet={pet.Position}");
+        Note("above");
+        Save(bubble, Path.Combine(dir, "bubble-above.png"));
+        var at = pet.Position;
+        await Task.Delay(6000);
+        log.Add($"bubble holds pet: {at == pet.Position}");
+        foreach (var (name, spot) in new[] { ("top-left", new Domain.Pet.PetSpot(-99999, -99999)), ("bottom-right", new Domain.Pet.PetSpot(99999, 99999)) })
+        {
+            App.Settings.Update(x => x.PinPet(0, DateTimeOffset.Now) with { PetSpot = spot });
+            await Task.Delay(500);
+            Note(name);
+            Save(bubble, Path.Combine(dir, $"bubble-{name}.png"));
+        }
+        App.Settings.Update(x => x.UnpinPet());
+        await Task.Delay(500);
+        at = pet.Position;
+        await Task.Delay(1500);
+        log.Add($"bubble holds unpinned pet: {at == pet.Position}");
+        App.Companion!.Toggle();
+        log.Add($"bubble after hiding: {await answer}");
+        App.Companion.Toggle();
+        await Task.Delay(2500);
+        log.Add($"pet moves again: {at != pet.Position}");
     }
 
     /// <summary>VS Code 프로필 도구 창의 단계별 화면(성공·실패). 진짜 VS Code 를 건드리지 않도록 가짜 실행기를 쓴다.</summary>

@@ -38,6 +38,8 @@ public sealed class EnglishStrings : IAppStrings
     public string ThemeLight => "Light";
     public string UpdateAvailableBody(string appName, string current, string latest) => $"{appName} {latest} is available. You have {current}.";
     public string UpdateAvailableTitle => "A new version is available";
+    public string UpdateBubble(string latest) => $"Version {latest} is available";
+    public string UpdateDetails => "Details";
     public string UpdateBusyBody => "A task is in progress. Please try again when it has finished.";
     public string UpdateBusyTitle => "Can't update right now";
     public string UpdateCancel => "Cancel";

@@ -172,7 +172,7 @@ public partial class App : Application
             Updates = UpdateService.Create(
                 FileUpdateStateStore.BesideSettings(settingsFile),
                 owner: () => desktop.Windows.OfType<HomeWindow>().FirstOrDefault(w => w.IsActive) ?? desktop.Windows.OfType<HomeWindow>().FirstOrDefault()
-                    ?? (companion.Anchor is { IsVisible: true } anchor ? anchor : null),   // 홈 창이 없으면 펫·독 옆에
+                    ?? (companion.Anchor is { IsVisible: true } anchor and not DockWindow { IsGuest: true } ? anchor : null),   // 홈 창이 없으면 펫·독에. 펫 대신 잠깐 나온 독은 곧 사라지므로 펫을 기다린다
                 isBusy: () => false);
             Updates?.StartAutomaticCheck();
             desktop.Exit += (_, _) => { _dragWatch?.Dispose(); Hotkeys.Dispose(); _tray?.Dispose(); Settings.Dispose(); }; // 종료할 때 단축키를 풀고 마지막 변경까지 저장
