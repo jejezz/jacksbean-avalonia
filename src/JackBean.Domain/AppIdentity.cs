@@ -48,6 +48,10 @@ public static class AppIdentity
     public static string GoogleClientId { get; } = Get("GoogleClientId")?.Trim() ?? "";
     public static string GoogleClientSecret { get; } = Get("GoogleClientSecret")?.Trim() ?? "";
 
+    /// <summary>메모 동기화의 Google 클라이언트. 폰 앱과 같은 파일을 보려면 그 앱(Notes2Hub)의 것이어야 해서 위의 것과 다르다. 비어 있으면 메모는 이 PC 에만 둔다.</summary>
+    public static string NotesGoogleClientId { get; } = Get("NotesGoogleClientId")?.Trim() ?? "";
+    public static string NotesGoogleClientSecret { get; } = Get("NotesGoogleClientSecret")?.Trim() ?? "";
+
     /// <summary>
     /// GitHub 브라우저 로그인(Device Flow)에 쓰는 OAuth App 의 Client ID. Google Drive 로 옮길 때만 쓴다. 비밀이 아니다. 비어 있으면 토큰 입력 로그인만 쓴다.
     /// 원본은 Directory.Build.props 의 AppGitHubClientId(로컬은 git 제외 파일 Directory.Build.local.props).

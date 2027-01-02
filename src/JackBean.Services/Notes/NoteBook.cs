@@ -29,11 +29,15 @@ public sealed partial class NoteBook(NoteStore store, TimeProvider? time = null)
     /// <summary>메모 칸에 쓰다 만 새 메모.</summary>
     public Note? NewDraft => _drafts.Values.Where(d => !_notes.ContainsKey(d.Id)).MaxBy(d => d.Updated);
 
+    /// <summary>파일에서 (다시) 읽는다. 시작할 때와, 동기화가 파일을 바꾼 뒤에.</summary>
     public Task LoadAsync() => ChangeAsync(async () =>
     {
-        foreach (var n in await store.LoadAllAsync()) _notes[n.Id] = n;
+        var notes = await store.LoadAllAsync();
+        _notes.Clear();
+        foreach (var n in notes) _notes[n.Id] = n;
         foreach (var d in await store.LoadDraftsAsync())
             if (_notes.GetValueOrDefault(d.Id)?.Body != d.Body) _drafts[d.Id] = d;
+            else _drafts.Remove(d.Id);
     });
 
     /// <summary>새 메모를 저장한다. 메모 칸에서는 쓰다 만 글(<see cref="NewDraft"/>)의 자리를 이어받고, 보드에서는(<paramref name="fromDraft"/> 거짓) 그 글을 건드리지 않는다.</summary>
@@ -50,18 +54,24 @@ public sealed partial class NoteBook(NoteStore store, TimeProvider? time = null)
     }
 
     /// <summary>본문이 그대로면 고친 시각을 바꾸지 않는다 — 알람만 바꿔도 보드에서 자리가 옮겨지지 않는다(폰 앱과 같다).</summary>
-    public Task EditAsync(string id, string body, DateTimeOffset? remindAt) => UpdateAsync(id, n =>
+    /// <param name="basis">고치기 시작할 때의 메모. 그사이 다른 기기의 글이 들어왔으면 그것을 충돌 사본으로 남기고, 지워졌으면 되살린다.</param>
+    public Task EditAsync(string id, string body, DateTimeOffset? remindAt, Note? basis = null) => ChangeAsync(async () => Took(id, await store.ChangeAsync(id, n =>
     {
+        if ((n ?? basis) is not { } start) return [];
         var text = Clean(body);
-        return n with { Body = text, Updated = text == n.Body ? n.Updated : Now, RemindAt = remindAt };
-    }, keepDraft: false);
+        var moved = n != null && basis != null && n.Body != basis.Body;
+        if (moved && text == basis!.Body) text = n!.Body;   // 글은 안 고쳤다
+        var mine = start with { Body = text, Updated = text == start.Body ? start.Updated : Now, RemindAt = remindAt };
+        return moved && text != n!.Body ? [n.ConflictCopy(Guid.NewGuid().ToString(), $"{Environment.MachineName} {Now:yyyy-MM-dd}", Now), mine] : [mine];
+    })));
 
     /// <summary>있던 메모의 끝에 이어 쓴다. 맨 앞으로 오고, 마지막 줄이 목록이면 같은 모양의 항목으로 붙는다. 알람은 새로 고른 때만 바꾼다.</summary>
+    /// <exception cref="IOException">그사이 메모가 없어졌다 — 적은 글은 부른 쪽에 남는다.</exception>
     public Task JoinAsync(string id, string text, DateTimeOffset? remindAt = null) => ChangeAsync(async () =>
     {
-        if (Find(id) is not { } note) return;
         var draft = _drafts.GetValueOrDefault(id);
-        await SaveAsync(note with { Body = Joined(note.Body, text), Updated = Now, RemindAt = remindAt ?? note.RemindAt });
+        Took(id, await store.ChangeAsync(id, n => n == null ? [] : [n with { Body = Joined(n.Body, text), Updated = Now, RemindAt = remindAt ?? n.RemindAt }]));
+        if (Find(id) == null) throw new IOException("그사이 메모가 없어졌습니다");
         if (draft == null) return;
         draft = draft with { Body = Joined(draft.Body, text) };   // 고치다 만 글에도 붙인다 — 나중에 그 글을 저장해도 이어 쓴 것이 남게
         await store.WriteDraftAsync(draft);
@@ -102,7 +112,7 @@ public sealed partial class NoteBook(NoteStore store, TimeProvider? time = null)
             }
             if (draft?.Body == text) return;
             var now = Now;
-            var basis = saved ?? draft ?? new Note { Id = Guid.NewGuid().ToString(), Created = now, Updated = now, Body = "" };
+            var basis = saved ?? draft ?? new Note { Id = id ?? Guid.NewGuid().ToString(), Created = now, Updated = now, Body = "" };
             var next = basis with { Body = text, Updated = now };
             await store.WriteDraftAsync(next);
             _drafts[next.Id] = next;
@@ -120,13 +130,23 @@ public sealed partial class NoteBook(NoteStore store, TimeProvider? time = null)
 
     private Task UpdateAsync(string id, Func<Note, Note> change, bool keepDraft = true) => ChangeAsync(async () =>
     {
-        if (Find(id) is not { } note) return;
         var draft = keepDraft ? _drafts.GetValueOrDefault(id) : null;
-        await SaveAsync(change(note));
-        if (draft == null) return;
+        Took(id, await store.ChangeAsync(id, n => n == null ? [] : [change(n)]));
+        if (draft == null || Find(id) == null) return;
         await store.WriteDraftAsync(draft);   // 저장은 초안을 지운다 — 글을 고친 것이 아니면 되살린다
         _drafts[id] = draft;
     });
+
+    /// <summary>파일에 적은 것을 목록에 옮긴다. 아무것도 적지 않았으면 그 메모의 파일이 없는 것이다.</summary>
+    private void Took(string id, IReadOnlyList<Note> written)
+    {
+        if (written.Count == 0) _notes.Remove(id);
+        foreach (var n in written)
+        {
+            _notes[n.Id] = n;
+            _drafts.Remove(n.Id);
+        }
+    }
 
     private async Task SaveAsync(Note note)
     {

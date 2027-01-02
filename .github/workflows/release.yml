@@ -121,6 +121,7 @@ jobs:
         env:
           # Google sign-in values: the content of dart_defines.local.json (docs/GOOGLE_SETUP.md). Publishing fails without it.
           DART_DEFINES_LOCAL_JSON: ${{ secrets.DART_DEFINES_LOCAL_JSON }}
+          NOTES_DART_DEFINES_LOCAL_JSON: ${{ secrets.NOTES_DART_DEFINES_LOCAL_JSON }}
         run: ./scripts/publish-aot.ps1
 
       - name: Install Inno Setup
@@ -187,6 +188,7 @@ jobs:
         env:
           # Google sign-in values: the content of dart_defines.local.json (docs/GOOGLE_SETUP.md). Publishing fails without it.
           DART_DEFINES_LOCAL_JSON: ${{ secrets.DART_DEFINES_LOCAL_JSON }}
+          NOTES_DART_DEFINES_LOCAL_JSON: ${{ secrets.NOTES_DART_DEFINES_LOCAL_JSON }}
         run: bash scripts/publish-aot.sh linux-x64
 
       - name: Package tarball
@@ -233,6 +235,7 @@ jobs:
         env:
           # Google sign-in values: the content of dart_defines.local.json (docs/GOOGLE_SETUP.md). Publishing fails without it.
           DART_DEFINES_LOCAL_JSON: ${{ secrets.DART_DEFINES_LOCAL_JSON }}
+          NOTES_DART_DEFINES_LOCAL_JSON: ${{ secrets.NOTES_DART_DEFINES_LOCAL_JSON }}
         run: bash scripts/publish-aot.sh osx-arm64
 
       # Needs MACOS_CERTIFICATE_P12_BASE64 / MACOS_CERTIFICATE_PASSWORD / MACOS_KEYCHAIN_PASSWORD (a Developer ID

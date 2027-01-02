@@ -109,6 +109,18 @@ public sealed record AppSettings
     [JsonPropertyName("sync_last_at")]
     public DateTimeOffset? SyncLastAt { get; init; }
 
+    /// <summary>메모를 맞추는 Google 계정(표시용). null 이면 로그인하지 않았다. 정책 동기화와 로그인이 따로다.</summary>
+    [JsonPropertyName("memo_sync_account")]
+    public string? MemoSyncAccount { get; init; }
+
+    /// <summary>마지막으로 메모를 맞춘 시각(표시용).</summary>
+    [JsonPropertyName("memo_sync_last_at")]
+    public DateTimeOffset? MemoSyncLastAt { get; init; }
+
+    /// <summary>메모를 저절로 맞춘다(기본 꺼짐 — 폰 앱과 같다).</summary>
+    [JsonPropertyName("memo_auto_sync")]
+    public bool MemoAutoSync { get; init; }
+
     /// <summary>시작할 때 독 옆에 사용 팁을 보인다(기본 켜짐). 로그인할 때 자동으로 시작한 경우에는 켜져 있어도 보이지 않는다.</summary>
     [JsonPropertyName("startup_tips")]
     public bool StartupTips { get; set; } = true;   // init 이 아니다 — 아래 설명

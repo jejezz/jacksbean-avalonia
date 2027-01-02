@@ -103,7 +103,7 @@ internal sealed class NoteEditDialog : DialogBase
         if (string.IsNullOrWhiteSpace(_text.Text)) { Snackbar.Info(Strings.Current.NoteEmpty); return; }
         _done = true;
         // 알람을 안 바꿨으면 지금 것을 둔다 — 고치는 사이에 울려서 확인하거나 미뤘을 수 있다.
-        var saved = await NoteBoardWindow.TryAsync(() => App.Notes.EditAsync(_note.Id, _text.Text, _alarm.Changed ? _alarm.Value : App.Notes.Find(_note.Id)?.RemindAt));
+        var saved = await NoteBoardWindow.TryAsync(() => App.Notes.EditAsync(_note.Id, _text.Text, _alarm.Changed ? _alarm.Value : App.Notes.Find(_note.Id)?.RemindAt, _note));
         if (saved) CloseFromState(); else _done = false;
     }
 

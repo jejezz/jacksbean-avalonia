@@ -6,4 +6,5 @@ obj/
 publish/
 Directory.Build.local.props
 /dart_defines.local.json
+/dart_defines.notes.local.json
 dist/

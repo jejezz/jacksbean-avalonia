@@ -568,6 +568,22 @@ public sealed class EnglishStrings : IAppStrings
         var d => $"{d / 365} yr ago",
     };
     public string BoardThisPcOnly => "Saved on this PC only";
+    public string MemoSyncTitle => "Memo sync (Google Drive)";
+    public string MemoSyncDescription => "Keeps your memos in the Notes2Hub folder of your own Google Drive. Sign in to the Notes2Hub phone app with the same account to see the same memos. This sign-in is separate from the policy sync under Sync.";
+    public string MemoSyncConsentName => "Google’s page shows the name of the phone app, Notes2Hub.";
+    public string MemoSyncSignInAgain => "Sign in again";
+    public string MemoSyncFailedShort => "Couldn’t sync";
+    public string MemoSyncNotYet => "Not synced yet";
+    public string MemoSyncAuto => "Sync automatically";
+    public string MemoSyncAutoHint => "Syncs when the app starts, 30 seconds after you change a memo, and every 10 minutes.";
+    public string MemoImport => "Import from Notes2Hub";
+    public string MemoImportNote => "Notes2Hub on this PC has memos. You can copy them here; the originals stay where they are.";
+    public string MemoSyncPending(int count) => $"{count} to upload";
+    public string MemoSyncUpToDate(string when) => $"Synced {when}";
+    public string MemoSyncUpdateRequired(string version) => $"The memos in Drive use the format of a newer app ({version}). Update this app to sync.";
+    public string MemoSyncConflicts(int count) => $"Kept {count} conflict copies of memos changed in both places.";
+    public string MemoImported(int count) => $"Imported {count} memos";
+    public string MemoImportFailed(string error) => $"Couldn’t import the memos: {error}";
     public string BoardBookmark => "Bookmark";
     public string BoardGroup(NoteGroup group) => group switch { NoteGroup.Bookmarks => "Bookmarks", NoteGroup.Today => "Today", NoteGroup.Week => "Past week", NoteGroup.Month => "Past month", NoteGroup.Year => "Past year", _ => "Older" };
     public string BoardEmpty => "No memos yet";

@@ -62,6 +62,25 @@ public sealed class NoteStore(NotesPaths paths, NoteGate gate)
         Delete(paths.Drafts, note.Id);
     });
 
+    /// <summary>
+    /// 디스크에 있는 지금 메모를 읽어 고쳐 쓴다(한 번에 — 동기화가 사이에 끼어들지 못한다). 화면의 옛 글을 바탕으로 저장하면 방금 받은 글을 덮게 된다.
+    /// </summary>
+    /// <param name="change">지금 메모(없으면 null)를 받아 적을 메모들을 준다. 비었으면 아무것도 적지 않는다.</param>
+    public Task<IReadOnlyList<Note>> ChangeAsync(string id, Func<Note?, IReadOnlyList<Note>> change) => gate.RunAsync(async () =>
+    {
+        var file = FileOf(paths.Notes, id);
+        Note? now = null;
+        try { if (File.Exists(file)) now = Note.Parse(Decode(await File.ReadAllBytesAsync(file)), id, File.GetLastWriteTimeUtc(file)); }
+        catch (DecoderFallbackException e) { throw new IOException("메모 파일이 깨져 있습니다", e); }
+        var notes = change(now);
+        foreach (var n in notes)
+        {
+            await WriteAsync(FileOf(paths.Notes, n.Id), Utf8.GetBytes(n.Serialize()));
+            Delete(paths.Drafts, n.Id);
+        }
+        return notes;
+    });
+
     public Task WriteDraftAsync(Note note) => gate.RunAsync(() => WriteAsync(FileOf(paths.Drafts, note.Id), Utf8.GetBytes(note.Serialize())));
 
     public Task ClearDraftAsync(string id) => gate.RunAsync(() => { Delete(paths.Drafts, id); return Task.CompletedTask; });

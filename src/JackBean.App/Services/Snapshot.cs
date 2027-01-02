@@ -185,6 +185,12 @@ static class Snapshot
         await File.WriteAllLinesAsync(Path.Combine(dir, "pet.txt"), log);
     }
 
+    /// <summary>확인용 실행이 진짜 Drive 에 닿지 않게 한다.</summary>
+    internal sealed class NoNetwork : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) => throw new HttpRequestException("snapshot");
+    }
+
     /// <summary>메모 칸·보드·고치기 창과 알람 말풍선. 창 자리와 저장 결과는 `notes.txt` 에 남긴다. 메모는 임시 폴더에 적힌다.</summary>
     public static async Task NoteShotsAsync(string dir)
     {
@@ -357,6 +363,31 @@ static class Snapshot
         App.Settings.Update(x => (x with { MemoFontFamily = null }).WithMemoTextScale(1));
         Notes.QuickMemoWindow.Toggle();
         Find<SettingsWindow>()!.Close();
+        // 동기화: 로그인 전 · 로그인 뒤 · 연결할 수 없을 때. 네트워크는 막혀 있다(NoNetwork).
+        SettingsWindow.OpenMemo(board);
+        var memoSettings = Find<SettingsWindow>()!;
+        memoSettings.ShowMemoSync();
+        await Task.Delay(400);
+        Save(memoSettings, Path.Combine(dir, "notes-sync-out.png"));
+        log.Add($"sync status signed out: {App.MemoSync.Status}");
+        _ = Dialogs.GoogleLoginDialog.ShowForMemosAsync(memoSettings, start: false);
+        await Task.Delay(400);
+        Save(Find<Dialogs.GoogleLoginDialog>()!, Path.Combine(dir, "notes-sync-login.png"));
+        Find<Dialogs.GoogleLoginDialog>()!.CloseFromState();
+        App.Settings.Update(x => x with { MemoSyncAccount = "someone@example.com" });   // 로그인한 것처럼(토큰은 메모리의 가짜)
+        App.MemoSync.Reset();
+        memoSettings.ShowMemoSync();
+        await Task.Delay(600);
+        Save(memoSettings, Path.Combine(dir, "notes-sync-in.png"));
+        log.Add($"sync status pending: {App.MemoSync.Status}");
+        await App.MemoSync.NowAsync();
+        await Task.Delay(400);
+        Save(memoSettings, Path.Combine(dir, "notes-sync-failed.png"));
+        Save(board, Path.Combine(dir, "notes-sync-board.png"));
+        log.Add($"sync status offline: {App.MemoSync.Status}, memos kept={book.All.Count}");
+        App.Settings.Update(x => x with { MemoSyncAccount = null });
+        App.MemoSync.Reset();
+        memoSettings.Close();
         foreach (var (name, mode, palette, scale, lang, width) in new[] { ("light", ThemeMode.Light, ColorPalette.Saturn, 1.0, AppLocale.Korean, 720.0), ("dark", ThemeMode.Dark, ColorPalette.Saturn, 1.0, AppLocale.Korean, 720.0), ("dark-large-en-narrow", ThemeMode.Dark, ColorPalette.Rose, 1.3, AppLocale.English, 480.0), ("light-contrast", ThemeMode.Light, ColorPalette.HighContrast, 1.0, AppLocale.Korean, 720.0) })
         {
             App.Settings.Update(x => (x with { Theme = mode, Palette = palette, Locale = lang }).WithTextScale(scale));

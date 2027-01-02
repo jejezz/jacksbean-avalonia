@@ -569,6 +569,22 @@ public sealed class KoreanStrings : IAppStrings
         var d => $"{d / 365}년 전",
     };
     public string BoardThisPcOnly => "이 PC에만 저장";
+    public string MemoSyncTitle => "메모 동기화 (Google Drive)";
+    public string MemoSyncDescription => "메모를 내 Google Drive 의 Notes2Hub 폴더에 올리고 받습니다. 폰 앱 Notes2Hub 에 같은 계정으로 로그인하면 같은 메모가 보입니다. ‘동기화’ 구역의 정책 동기화와는 로그인이 따로입니다.";
+    public string MemoSyncConsentName => "Google 화면에는 폰 앱의 이름인 Notes2Hub 로 보입니다.";
+    public string MemoSyncSignInAgain => "다시 로그인해 주세요";
+    public string MemoSyncFailedShort => "맞추지 못했습니다";
+    public string MemoSyncNotYet => "아직 맞추지 않았습니다";
+    public string MemoSyncAuto => "저절로 맞추기";
+    public string MemoSyncAutoHint => "켜면 시작할 때, 메모를 고치고 30초 뒤, 그리고 10분마다 맞춥니다.";
+    public string MemoImport => "Notes2Hub 메모 가져오기";
+    public string MemoImportNote => "이 PC 의 Notes2Hub 에 메모가 있습니다. 복사해 올 수 있고, Notes2Hub 의 메모는 그대로 남습니다.";
+    public string MemoSyncPending(int count) => $"올리지 않은 것 {count}개";
+    public string MemoSyncUpToDate(string when) => $"맞춤: {when}";
+    public string MemoSyncUpdateRequired(string version) => $"Drive 의 메모가 더 새로운 앱({version})의 형식입니다. 이 앱을 업데이트한 뒤에 맞출 수 있습니다.";
+    public string MemoSyncConflicts(int count) => $"양쪽에서 고친 메모 {count}개는 충돌 사본으로 남겼습니다.";
+    public string MemoImported(int count) => $"메모 {count}개를 가져왔습니다";
+    public string MemoImportFailed(string error) => $"메모를 가져오지 못했습니다: {error}";
     public string BoardBookmark => "북마크";
     public string BoardGroup(NoteGroup group) => group switch { NoteGroup.Bookmarks => "북마크", NoteGroup.Today => "오늘", NoteGroup.Week => "일주일 안", NoteGroup.Month => "한 달 안", NoteGroup.Year => "일 년 안", _ => "그 전" };
     public string BoardEmpty => "아직 메모가 없습니다";

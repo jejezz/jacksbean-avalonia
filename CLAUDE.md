@@ -46,9 +46,9 @@ Flutter 판(`jacksbean-flutter`, 개발 종료)에서 C#/Avalonia(.NET 10)로 �
 - OS 별 파일을 각자 동기화한다(같은 OS 끼리 공유). 합치기 규칙: 한쪽만 바뀌면 그쪽, 양쪽이 다르게 바뀌면 `updated` 가 더 최근인 쪽(같으면 이 PC), 한쪽에서 지운 것은 이쪽이 그 뒤로 안 고쳤으면 따라 지우고 고쳤으면 남긴다, base 가 없으면(처음) 합집합. 합친 뒤 어긋난 것은 편집 때와 같은 규칙으로 고친다(확장자는 한 규칙에만, 드라이브·폴더·파일 규칙은 하나씩, 없는 앱은 규칙에서 뺌). 앱도 `updated` 를 가진다.
 - 시험은 가짜 서버(`FakeGoogle`, `FakeGitHub`)로 한다. 앱이 다루는 데이터가 바뀌면 공개된 개인정보처리방침(`introduce-public-repos` 의 `content/apps/jacksbean*.json`)도 고친다.
 
-## 메모 (Memopaw 통합 — 지금은 이 PC 에만 저장)
+## 메모 (Memopaw 통합)
 **결정(2027-01-02)**: 이 앱과 폰 앱 `notes2hub-flutter` 의 이름을 **Memopaw** 로 합친다. 기능은 양쪽 다 그대로 두고, 데스크톱에는 메모를, 폰에는 앱 안에서 사는 펫을 더한다.
-이름·아이콘은 **마지막에** 바꾼다(앱 ID 와 데이터 폴더는 유지). 순서: 저장·동기화(끝) → 펫을 누르면 뜨는 메모 칸·보드와 기본 알람(끝) → Drive 연결 → 나머지(휴지통 화면·이미지·버전 기록·링크) → 폰의 펫 → 이름.
+이름·아이콘은 **마지막에** 바꾼다(앱 ID 와 데이터 폴더는 유지). 순서: 저장·동기화(끝) → 펫을 누르면 뜨는 메모 칸·보드와 기본 알람(끝) → Drive 연결(끝, 실제 계정 확인은 남음) → 나머지(휴지통 화면·이미지·버전 기록·링크) → 폰의 펫 → 이름.
 - **메모 칸**(`App/Notes/QuickMemoWindow`): 펫을 한 번 누르면 옆에 뜬다(`SidePlacement` — 화면 가운데 쪽, 아래 끝 맞춤). Enter 저장(칸은 열어 둔다) · Shift+Enter 줄바꿈 · Esc 나 펫을 다시 눌러 닫기. 다른 앱을 눌러도 닫지 않는다(보면서 옮겨 적게). 떠 있는 동안 펫은 멈춘다(`PetWindow.Talk` 는 말풍선과 겹칠 수 있어 수를 센다). 저장하지 않고 닫은 글은 초안으로 남는다. 한글 조합 중의 Enter 는 `MemoText.CommitAsync` 가 마지막 글자를 기다린다.
   적는 동안 비슷한 메모를 둘까지 보이고 [여기에 이어 쓰기]로 그 메모에 붙인다(같은 목록을 다시 만들지 않게).
 - **보드**(`NoteBoardWindow`, 펫 두 번 누르기 · 펫/독/트레이 메뉴 · 홈 창 앱 바 · `--board`): 적는 칸이 곧 찾는 칸이다 — 적으면 맞는 메모만 보이고 [여기에 이어 쓰기] 또는 [새로 저장](Enter). 그 아래 자주 쓰는 키워드 8개(누르면 모으기, 다시 누르면 풀기).
@@ -61,10 +61,14 @@ Flutter 판(`jacksbean-flutter`, 개발 종료)에서 C#/Avalonia(.NET 10)로 �
 - **폰 앱과 같은 Drive 폴더·같은 파일을 쓴다.** 메모 형식, 폴더 표식(`n2hRole`), 형식 번호(`DataFormat`), 충돌 규칙은 두 저장소를 함께 고친다. 형식이 같은지는 폰 앱의 코드가 만든 `tests/vectors/notes.json` 으로 본다(다시 만들기: `tool/notes/gen_vectors.dart` 첫머리).
 - **지우는 쪽이 늘 조심한다**: 기준이 없거나 폴더·계정이 바뀌면 합집합, 목록에 없으면 그 파일을 직접 확인한 뒤에만 지운다, 읽지 못하는 파일이 있으면 동기화를 멈춘다.
 - 메모 파일을 고치는 일은 모두 같은 `NoteGate` 를 거친다(저장과 동기화가 서로 덮지 않게). `NoteStore` 와 `NotesSync` 에 **같은 것**을 넘긴다. `NoteGate` 안에서 다시 `NoteGate` 를 부르면 멈춘다.
-- **Google 클라이언트는 Notes2Hub 의 것을 써야 한다**: `drive.file` 은 앱이 만든 파일만 보이는데 두 앱의 Google Cloud 프로젝트가 다르다. 값을 빌드에 넣는 것과 `App` 연결은 다음 단계다. 지금 앱이 쓰는 것은 `NoteStore`·`NoteBook` 뿐이고 `NotesSync`·`Notes2HubImport` 는 부르지 않는다. 연결할 때 받은 변경을 `NoteBook` 이 다시 읽게 하고, `NoteStore` 에 넘긴 `NoteGate` 를 함께 쓴다.
-- Notes2Hub 메모 가져오기는 복사만 하고(원본은 그대로), 이 앱에 메모가 하나라도 있으면 거절한다.
-- 확인: `--snapshot <폴더> --notes` 는 메모 화면만 찍고 동작 결과를 `notes.txt` 에 적는다.
-- **못 본 것**: 진짜 마우스로 펫 누르기·문지르기(만든 포인터 이벤트로만 확인), 한글 입력기로 조합하다 Enter, 실제 Google 계정과의 동기화, 실제 폰과 주고받기, Windows·Linux.
+- **Google 클라이언트는 Notes2Hub 의 것을 쓴다**: `drive.file` 은 앱이 만든 파일만 보이는데 두 앱의 Google Cloud 프로젝트가 다르다. 그래서 **메모와 정책은 로그인이 따로다**(토큰 `TokenStores.Notes`, 계정 이름 `memo_sync_account`). Google 승인 화면에는 Notes2Hub 로 보인다.
+  값은 정책 쪽과 같은 방법으로 들어온다: `dart_defines.notes.local.json`(git 제외) → 환경 변수 `NOTES_DART_DEFINES_LOCAL_JSON`(CI) → `app-build-secrets` 의 `notes2hub-flutter` 칸 → `AppIdentity.NotesGoogleClientId/Secret`. 없으면 Release 는 멈추고 Debug 는 메모 동기화만 꺼진다.
+- **연결**(`Services/Notes/NotesCloud` 로그인·맞추기·가져오기, `App/Notes/MemoSync` 언제·어떻게 알리나): 설정 "메모" 구역과 보드의 구름 단추. 실행마다·로그인마다 첫 동기화 전에 `ConnectAsync` 를 부른다(다른 계정이면 기준을 버려 이 PC 의 메모를 지우지 않는다). 받은 것이 있으면 `NoteBook.LoadAsync` 로 다시 읽는다.
+  저절로 맞추기(`memo_auto_sync`, 기본 꺼짐 — 폰 앱과 같다): 시작 5초 뒤 · 고치고 30초 뒤 · 10분마다. 조용히 하고, 로그인이 풀렸거나 앱이 오래됐거나 충돌 사본이 생겼을 때만 알린다.
+- **메모를 고치는 일은 `NoteStore.ChangeAsync`**(디스크의 지금 글을 읽어 고쳐 쓴다)로 한다 — 화면에 있는 옛 글을 저장하면 방금 받은 글을 덮는다. 고치기 창은 고치기 시작한 글(`basis`)을 함께 넘겨, 그사이 다른 글이 들어왔으면 그것을 충돌 사본으로 남긴다.
+- Notes2Hub 메모 가져오기(설정 "메모", 로그인 전에만 보인다)는 복사만 하고(원본은 그대로), 이 앱에 메모가 하나라도 있으면 거절한다.
+- 확인: `--snapshot <폴더> --notes` 는 메모 화면만 찍고 동작 결과를 `notes.txt` 에 적는다. 이때 메모의 네트워크는 막혀 있다(`Snapshot.NoNetwork`).
+- **못 본 것**: 진짜 마우스로 펫 누르기·문지르기(만든 포인터 이벤트로만 확인), 한글 입력기로 조합하다 Enter, 실제 Google 계정으로 메모 로그인·동기화(가짜 서버로만 확인), 실제 폰과 주고받기, Windows·Linux.
 
 ## 화면 펫 (`pet_enabled`, 기본 켜짐)
 펫(콩·줄무늬 고양이·얼룩 고양이·강아지·푸들 중 하나)이 독 대신 화면을 돌아다닌다: 창의 위쪽 가장자리에 앉고(다리를 늘어뜨린다), 창을 옮기면 타고 가고, 닫거나 가리면 떨어진다. 독의 "콩에 놓아 열기"가 더블클릭보다 빠르지 않아 잘 안 쓰게 되어 장난감 쪽으로 바꿨다 — 파일 열기는 그대로 남겼다.
@@ -154,7 +158,7 @@ Windows 설치 프로그램(`installer/windows/app.iss`)은 트레이에 숨어 
 - **글꼴(fonts.md)**: Gowun Dodum 400 번들 + 설정에서 시스템 글꼴 선택. 파일 이름·경로는 `user` 클래스(시스템 글꼴), 고정폭은 `mono`. 메모 내용과 적는 칸은 `memo` 클래스·`AppMemoFont`·`FsMemo`/`FsMemoSub`(설정 "메모" 구역의 `memo_font_family`, 기본은 시스템 글꼴 · `memo_text_scale`, `text_scale` 에 곱한다). 겉모습 설정을 더하면 `App.ApplyAppearance` 의 비교에도 넣는다(빠뜨리면 다시 켤 때까지 안 바뀐다).
 - **앱 아이콘(icons.md 방식 2)**: 새싹 콩(펫 캐릭터) + 발자국 도장, 갈색 `#A85B24`. `tool/icon/make_jacksbean_icon.py`(Pillow 필요)가 그려 `assets/icon/`·`app_icon.ico/png`·`installer/{macos,linux}` 를 모두 만든다 — 결과 이미지는 손으로 고치지 않는다. 방식 1(소품 + 고양이 배지)은 원본이 유료 이미지이고 작은 크기에서 콩이 안 보여서 바꿨다. 독·트레이의 `dock_icon.png` 는 별개다.
 - **아이콘(icons.md)**: Phosphor Duotone 하나(`Icons/DuoIcon`). 쓸 아이콘은 `scripts/gen-phosphor-icons.py`의 `ICONS`에 더하고 다시 돌린다(`PhosphorIcons.g.cs`는 직접 고치지 않는다). 단, `+` `x` `✓` 같은 단순 기호는 18px 에서 채움 사각형이 윤곽을 흐리므로 `OUTLINE_ONLY` 에 넣어 **윤곽 층만** 쓴다(규약 "Duotone 하나로 통일"의 이 앱 한정 예외 — 같은 duotone 파일의 윤곽 층이라 선 모양은 같다).
-- **설정**: 저장 키 `theme_mode accent_palette text_scale app_locale ui_font_family memo_font_family memo_text_scale window_placement dock_position global_hotkey sync_repo sync_login sync_last_at startup_tips startup_tips_next dock_dropped_once recent_history pet_enabled pet_kind pet_pinned pet_pin_minutes pet_pinned_until pet_position`. `SettingsController.Update(...)`로 바꾸면 바로 적용·(모아서)저장되고 열린 모든 창이 따라온다.
+- **설정**: 저장 키 `theme_mode accent_palette text_scale app_locale ui_font_family memo_font_family memo_text_scale memo_sync_account memo_sync_last_at memo_auto_sync window_placement dock_position global_hotkey sync_repo sync_login sync_last_at startup_tips startup_tips_next dock_dropped_once recent_history pet_enabled pet_kind pet_pinned pet_pin_minutes pet_pinned_until pet_position`. `SettingsController.Update(...)`로 바꾸면 바로 적용·(모아서)저장되고 열린 모든 창이 따라온다.
 - **창 위치**: 홈 창은 `PlacementMath`로 기억·복원(window-placement.md), 새 독립 창은 `WindowPlacementHelper.OpenNear`.
 - **창 제목**: 홈 창(앱 창)은 `Jack’s Bean`, 그 밖의 보조 창·대화상자는 항상 `창 이름 — Jack’s Bean`(`WindowTitle.Of`). 새 창을 만들면 이것으로 제목을 정한다.
 - **제목 표시줄과 앱 바**: 규약 `title-bar.md`를 적용했다(2026-12-30). OS가 그리는 제목 표시줄을 `Platform/TitleBarStyle`(규약 템플릿 사본)이 바로 아래 면과 같은 색으로 칠하고, 창 테두리는 구분선 색을 섞은 색이다. 홈 창과 텍스트 에디터만 제목을 숨긴다. 앱 바의 포커스 물들임은 없앴다. 독·펫·스낵바·대화상자는 OS 제목 표시줄이 없어 대상이 아니다. 새 OS 창을 만들면 생성자에서 `TitleBarStyle.Attach`를 부른다. macOS는 **미확인**, Linux는 그대로다.
@@ -169,7 +173,7 @@ dotnet run --project src/JackBean.App            # --home --board --settings --a
 ./scripts/publish-aot.sh                          # NativeAOT 게시 → publish/aot/JacksBean (의존성을 더할 때마다 확인)
 dotnet src/JackBean.App/bin/Debug/net10.0/JacksBean.dll --snapshot <폴더>   # 모드·색·크기·언어를 바꿔 가며 창을 PNG 로 저장(설정·정책은 매번 새 임시 폴더 — 실제 설정을 건드리지 않는다)
 ```
-테스트 741개(Domain 297 · Services 430 · Data 14, 조사 기록 `docs/TEST_AUDIT.md`). 앱이 실행 중이면 실행 파일이 잠기므로 `dotnet test tests/<프로젝트>`로 개별 실행.
+테스트 749개(Domain 297 · Services 438 · Data 14, 조사 기록 `docs/TEST_AUDIT.md`). 앱이 실행 중이면 실행 파일이 잠기므로 `dotnet test tests/<프로젝트>`로 개별 실행.
 
 ## VS Code 프로필 도구 (`vscode-profile`, Windows 전용·선택)
 Code Profiler(Flutter)를 옮긴 내장 도구. 프로젝트 폴더를 분석해 VS Code 프로필·확장·`.vscode/settings.json` 을 추천하고, 확인을 받아 적용한 뒤 `code --profile` 로 연다.

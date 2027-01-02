@@ -541,6 +541,22 @@ public interface IAppStrings
     /// <summary>메모를 마지막으로 고친 때: 방금 · 5분 전 · 2시간 전 · 어제 · 4일 전 · 2달 전 · 1년 전.</summary>
     string NoteWhen(DateTimeOffset updated, DateTimeOffset now);
     string BoardThisPcOnly { get; }
+    string MemoSyncTitle { get; }
+    string MemoSyncDescription { get; }
+    string MemoSyncConsentName { get; }
+    string MemoSyncSignInAgain { get; }
+    string MemoSyncFailedShort { get; }
+    string MemoSyncNotYet { get; }
+    string MemoSyncAuto { get; }
+    string MemoSyncAutoHint { get; }
+    string MemoImport { get; }
+    string MemoImportNote { get; }
+    string MemoSyncPending(int count);
+    string MemoSyncUpToDate(string when);
+    string MemoSyncUpdateRequired(string version);
+    string MemoSyncConflicts(int count);
+    string MemoImported(int count);
+    string MemoImportFailed(string error);
     string BoardBookmark { get; }
     string BoardGroup(NoteGroup group);
     string BoardEmpty { get; }

@@ -39,4 +39,15 @@ gh secret set DART_DEFINES_LOCAL_JSON < dart_defines.local.json   # GitHub Actio
 ```
 
 그 뒤로는 어떤 PC 에서 어떤 방법으로 빌드해도 `Directory.Build.targets` 가 값을 찾아 넣는다(순서와 동작은 그 파일의 설명).
+### 메모의 값
+
+메모는 폰 앱 Notes2Hub 와 같은 파일을 봐야 해서 **Notes2Hub 프로젝트의 데스크톱 클라이언트**를 쓴다. 새로 등록할 것은 없다.
+PC 에서는 빌드가 `app-build-secrets` 의 `notes2hub-flutter` 칸을 `dart_defines.notes.local.json`(git 제외)으로 받아 온다. GitHub Actions 에는 한 번 등록한다 — 없으면 릴리스 빌드가 멈춘다.
+
+```bash
+gh secret set NOTES_DART_DEFINES_LOCAL_JSON < dart_defines.notes.local.json
+```
+
+값이 바뀌었으면 `dart_defines.notes.local.json` 을 지우고 다시 빌드한다.
+
 값을 바꿨으면 이미 파일이 있는 PC 에서는 `bash tool/build_secrets.sh pull --force`.

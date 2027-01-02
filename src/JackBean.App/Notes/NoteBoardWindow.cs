@@ -46,6 +46,7 @@ internal sealed class NoteBoardWindow : Window
     private readonly ScrollViewer _scroll;
     private readonly DispatcherTimer _typing = new() { Interval = TimeSpan.FromMilliseconds(150) };
     private TextBlock? _where;
+    private Button? _sync;
     private string? _keyword, _open;   // 고른 키워드 · 펼친 메모
     private string _note = "";
     private DateTimeOffset _built;
@@ -106,8 +107,9 @@ internal sealed class NoteBoardWindow : Window
         void Refill() => Dispatcher.UIThread.Post(BuildList);
         Strings.Changed += Rebuild;
         App.Notes.Changed += Refill;
+        App.MemoSync.Changed += ShowSync;
         // 날과 "몇 분 전"이 달라진다. 방금 그렸으면 그대로 둔다 — 창을 앞으로 가져오는 누르기가 새로 그린 단추를 놓치지 않게.
-        Activated += (_, _) => { if (App.Notes.Now - _built > TimeSpan.FromMinutes(1)) Refill(); };
+        Activated += (_, _) => { if (App.Notes.Now - _built > TimeSpan.FromMinutes(1)) { Refill(); ShowSync(); } };
         Opened += (_, _) => _write.Focus();
         UiScale.Changed += Rebuild;
         Closed += (_, _) =>
@@ -117,6 +119,7 @@ internal sealed class NoteBoardWindow : Window
             _typing.Stop();
             Strings.Changed -= Rebuild;
             App.Notes.Changed -= Refill;
+            App.MemoSync.Changed -= ShowSync;
             KeepUnsaved();
         };
     }
@@ -168,9 +171,11 @@ internal sealed class NoteBoardWindow : Window
 
         var title = Text(s.BoardTitle, "FsTitle", "AppTextHi");
         title.FontWeight = FontWeight.ExtraBold;
-        var where = _where = Text(s.BoardThisPcOnly, "FsSmall", "AppTextMid");
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,Auto,Auto"), ColumnSpacing = 8, Margin = new Thickness(Side, 6) };
-        Control[] items = [title, where, Tool("app", s.DockMenuOpenWindow, App.OpenHome), Tool("settings", s.SettingsTooltip, () => SettingsWindow.OpenMemo(this))];
+        var where = _where = Text(App.MemoSync.Status, "FsSmall", "AppTextMid");
+        _sync = Tool("cloud", s.MemoSyncTitle, () => { if (App.NotesCloud.LoggedIn && !App.NotesCloud.NeedsReauth) _ = App.MemoSync.NowAsync(); else SettingsWindow.OpenMemo(this); });
+        ShowSync();
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,Auto,Auto,Auto"), ColumnSpacing = 8, Margin = new Thickness(Side, 6) };
+        Control[] items = [title, where, _sync, Tool("app", s.DockMenuOpenWindow, App.OpenHome), Tool("settings", s.SettingsTooltip, () => SettingsWindow.OpenMemo(this))];
         for (var i = 0; i < items.Length; i++) { Grid.SetColumn(items[i], i); grid.Children.Add(items[i]); }
         var bar = new Border { BorderThickness = new Thickness(0, 0, 0, 1), MinHeight = 44, Child = grid };
         bar.Bind(Border.BackgroundProperty, this.GetResourceObservable("AppSurface"));
@@ -178,6 +183,14 @@ internal sealed class NoteBoardWindow : Window
         _bar.Content = bar;
         FitBar();
         BuildList();
+    }
+
+    private void ShowSync()
+    {
+        if (_where != null) _where.Text = App.MemoSync.Status;
+        if (_sync == null) return;
+        _sync.IsEnabled = !App.MemoSync.Running;
+        ToolTip.SetTip(_sync, $"{(App.NotesCloud.LoggedIn ? Strings.Current.SyncNow : Strings.Current.MemoSyncTitle)} — {App.MemoSync.Status}");
     }
 
     /// <summary>좁거나 글자가 크면 안내를 감춰 제목과 단추가 잘리지 않게 한다.</summary>

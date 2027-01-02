@@ -64,6 +64,7 @@ public sealed class SettingsWindow : Window
     readonly Border _divider = new() { Width = 1 };
     readonly List<Action> _refreshers = [];
     Section _section = Section.Appearance;
+    bool _memoReauth = App.NotesCloud.NeedsReauth;
     bool _wide = true;
 
     SettingsWindow()
@@ -91,10 +92,12 @@ public sealed class SettingsWindow : Window
         };
         Strings.Changed += OnLanguageChanged;
         App.Settings.Changed += OnSettingsChanged;
+        App.MemoSync.Changed += OnMemoSync;
         Closed += (_, _) =>
         {
             Strings.Changed -= OnLanguageChanged;
             App.Settings.Changed -= OnSettingsChanged;
+            App.MemoSync.Changed -= OnMemoSync;
             _instance = null;
         };
     }
@@ -424,6 +427,14 @@ public sealed class SettingsWindow : Window
         window.Rebuild();
     }
 
+    /// <summary>확인용(--snapshot): "메모" 구역을 다시 만들고 맨 아래(동기화)를 보인다.</summary>
+    internal void ShowMemoSync()
+    {
+        _section = Section.Memo;
+        Rebuild();
+        Dispatcher.UIThread.Post(_scroll.ScrollToEnd, DispatcherPriority.Background);
+    }
+
     internal void ShowSync()
     {
         _section = Section.Sync;
@@ -574,6 +585,88 @@ public sealed class SettingsWindow : Window
         frame.Bind(Border.BackgroundProperty, this.GetResourceObservable("AppSurface"));
         frame.Bind(Border.BorderBrushProperty, this.GetResourceObservable("AppStroke"));
         page.Children.Add(frame);
+        BuildMemoSync(page);
+    }
+
+    /// <summary>메모를 폰 앱과 같은 Google Drive 폴더에 맞춘다. 정책 동기화("동기화" 구역)와 로그인이 따로다.</summary>
+    void BuildMemoSync(StackPanel page)
+    {
+        var s = Strings.Current;
+        var (cloud, sync) = (App.NotesCloud, App.MemoSync);
+        TextBlock Text(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap };
+        page.Children.Add(Heading(s.MemoSyncTitle));
+        page.Children.Add(Text(cloud.Configured ? s.MemoSyncDescription : s.SyncNotConfigured));
+
+        if (!cloud.LoggedIn && cloud.CanImport)
+        {
+            // 로그인하기 전에만: 이 앱에 무엇이든 생기면 가져올 수 없다.
+            page.Children.Add(Text(s.MemoImportNote));
+            var import = new Button { Classes = { "outlined" }, Content = s.MemoImport, HorizontalAlignment = HorizontalAlignment.Left };
+            import.Click += async (_, _) =>
+            {
+                import.IsEnabled = false;
+                try { Notifications.Snackbar.Info(s.MemoImported((await cloud.ImportAsync()).Notes)); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException) { Notifications.Snackbar.Error(s.MemoImportFailed(e.Message)); }
+                Rebuild();
+            };
+            page.Children.Add(import);
+        }
+        if (!cloud.Configured) return;
+
+        if (cloud.LoggedIn) page.Children.Add(Text(s.SyncSignedInAs(cloud.Account!)));
+        if (cloud.LoggedIn && !cloud.TokenPersistent) page.Children.Add(Text(s.SyncNoSecureStore));
+        if (cloud.NeedsReauth)
+        {
+            var warn = Text(s.SyncReauth);
+            warn.Classes.Add("failed");
+            page.Children.Add(warn);
+        }
+        var row = new WrapPanel { ItemSpacing = 8, LineSpacing = 8, Margin = new Thickness(0, 8, 0, 0) };
+        page.Children.Add(row);
+        if (!cloud.LoggedIn || cloud.NeedsReauth)
+        {
+            var signIn = new Button { Classes = { "accent" }, Content = s.SyncSignIn };
+            signIn.Click += async (_, _) =>
+            {
+                if (!await Dialogs.GoogleLoginDialog.ShowForMemosAsync(this)) return;
+                sync.Reset();
+                Rebuild();
+                await sync.NowAsync();   // 로그인한 까닭이 메모를 맞추려는 것이다
+            };
+            row.Children.Add(signIn);
+        }
+        if (!cloud.LoggedIn) return;
+
+        var now = new Button();
+        if (!cloud.NeedsReauth) now.Classes.Add("accent");
+        now.Click += async (_, _) => await sync.NowAsync();
+        var signOut = new Button { Content = s.SyncSignOut };
+        signOut.Click += (_, _) => { cloud.SignOut(); sync.Reset(); Rebuild(); };
+        if (!cloud.NeedsReauth) row.Children.Add(now);
+        row.Children.Add(signOut);
+        var status = Text("");
+        page.Children.Add(status);
+        void Refresh()
+        {
+            now.Content = sync.Running ? s.SyncRunning : s.SyncNow;
+            now.IsEnabled = signOut.IsEnabled = !sync.Running;
+            status.Text = sync.Summary is { } last && !sync.Running ? (sync.Failed ? last : $"{sync.Status}\n{last}") : sync.Status;
+        }
+        _refreshers.Add(Refresh);
+        Refresh();
+
+        var auto = new ToggleSwitch { IsChecked = App.Settings.Value.MemoAutoSync, OnContent = s.MemoSyncAuto, OffContent = s.MemoSyncAuto };
+        auto.IsCheckedChanged += (_, _) => { if (auto.IsChecked is { } on && on != App.Settings.Value.MemoAutoSync) App.Settings.Update(x => x with { MemoAutoSync = on }); };
+        page.Children.Add(auto);
+        page.Children.Add(Text(s.MemoSyncAutoHint));
+    }
+
+    /// <summary>메모 동기화의 상태만 고친다. 로그인이 풀렸을 때만 구역을 다시 만든다 — 글꼴을 고르는 중에 화면이 튀지 않게.</summary>
+    void OnMemoSync()
+    {
+        if (_section != Section.Memo) return;
+        if (App.NotesCloud.NeedsReauth != _memoReauth) { _memoReauth = App.NotesCloud.NeedsReauth; Rebuild(); }
+        else foreach (var refresh in _refreshers.ToList()) refresh();
     }
 
     /// <summary>글자 크기 슬라이더 (80%~160%, 5% 단위). 끌 때마다 바로 적용되고 저장된다.</summary>

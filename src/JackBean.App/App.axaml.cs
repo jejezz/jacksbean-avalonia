@@ -48,8 +48,14 @@ public partial class App : Application
     /// <summary>최근 작업(독 알약에 마우스를 올리면 보이는 목록). 이 PC 전용, 설정과 같은 폴더의 `recent.json`.</summary>
     internal static RecentStore Recent { get; private set; } = null!;
 
-    /// <summary>메모. 지금은 이 PC 의 데이터 폴더(`memo`)에만 있고 Drive 와 맞추지 않는다.</summary>
+    /// <summary>메모. 이 PC 의 데이터 폴더(`memo`)에 있고, 로그인하면 <see cref="NotesCloud"/> 가 폰 앱과 같은 Drive 폴더와 맞춘다.</summary>
     internal static NoteBook Notes { get; private set; } = null!;
+
+    /// <summary>메모의 Google 로그인과 동기화. 정책 동기화(<see cref="Drive"/>)와 로그인이 따로다.</summary>
+    internal static NotesCloud NotesCloud { get; private set; } = null!;
+
+    /// <summary>메모 동기화를 언제 하고 어떻게 알리는가.</summary>
+    internal static MemoSync MemoSync { get; private set; } = null!;
 
     /// <summary>설정에서 켜야 쓰는 선택 도구(VS Code 프로필)를 꺼 둔 상태라 목록에서 숨길 앱인가.</summary>
     internal static bool IsHiddenApp(string id) => id == VsCodeProfileTool.ToolId && !Settings.Value.VsCodeProfileEnabled;
@@ -117,12 +123,22 @@ public partial class App : Application
 
         PolicyStore = new PolicyStore(os, Path.GetDirectoryName(settingsFile));
         // --snapshot(확인용)은 진짜 로그인 토큰을 읽거나 건드리지 않는다.
-        ITokenStore Tokens(string name) => snapshot ? new MemoryTokenStore() : TokenStores.Create(name);
+        ITokenStore Tokens(string name)
+        {
+            if (!snapshot) return TokenStores.Create(name);
+            var fake = new MemoryTokenStore();
+            if (name == TokenStores.Notes) fake.Write("snapshot");   // 메모 로그인 화면을 찍을 때 쓴다. 네트워크는 막혀 있다
+            return fake;
+        }
         var syncDirectory = Path.Combine(PolicyStore.Directory, "sync");
         Drive = new DriveSyncService(Settings, Tokens(TokenStores.Google), PolicyStore, syncDirectory, new GoogleClient(AppIdentity.GoogleClientId, AppIdentity.GoogleClientSecret), AppVersion.Version);
         Migration = new GitHubMigration(Settings, Tokens(TokenStores.GitHub), PolicyStore, syncDirectory, AppVersion.Version, Drive);
         Startup = StartupRegistrations.Create(AppIdentity.FileName, AppIdentity.Id, AppIdentity.DisplayName, LaunchCommand.Current().WithAutostart());
-        Notes = new NoteBook(new NoteStore(NotesPaths.In(PolicyStore.Directory), new NoteGate()));
+        var (notesPaths, notesGate) = (NotesPaths.In(PolicyStore.Directory), new NoteGate());   // 저장과 동기화가 같은 문을 쓴다
+        Notes = new NoteBook(new NoteStore(notesPaths, notesGate));
+        NotesCloud = new NotesCloud(Settings, Tokens(TokenStores.Notes), notesPaths, notesGate, Notes, new GoogleClient(AppIdentity.NotesGoogleClientId, AppIdentity.NotesGoogleClientSecret), AppVersion.Version,
+            snapshot ? new Snapshot.NoNetwork() : null);
+        MemoSync = new MemoSync(NotesCloud, Notes, Settings);
         Recent = new RecentStore(PolicyStore.Directory);
         Settings.Changed += st => { if (!st.RecentHistory) _ = Recent.ClearAsync(); };   // 끄면 기록을 지운다
         Tools = new ToolRegistry();

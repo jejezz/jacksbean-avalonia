@@ -23,6 +23,8 @@ public interface ITokenStore
 public static class TokenStores
 {
     public const string Google = "JacksBean Google Drive token";
+    /// <summary>메모 동기화의 로그인. 클라이언트가 달라서 위의 토큰과 바꿔 쓸 수 없다.</summary>
+    public const string Notes = "JacksBean memo Google Drive token";
     /// <summary>v0.5.0 까지의 GitHub 로그인. Google Drive 로 옮기고 나면 지운다.</summary>
     public const string GitHub = "JacksBean GitHub token";
 
