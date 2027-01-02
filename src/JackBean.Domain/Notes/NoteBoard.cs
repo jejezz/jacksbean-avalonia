@@ -1,29 +1,29 @@
 namespace JackBean.Domain.Notes;
 
-/// <summary>보드의 묶음. 폰 앱의 보드와 같은 순서·같은 경계다.</summary>
-public enum NoteGroup { Bookmarks, Today, Yesterday, ThisWeek, Earlier }
+/// <summary>보드의 묶음. 북마크 다음은 메모의 나이이고, 나이마다 색이 있다(<see cref="Theme.AgeColors"/>).</summary>
+public enum NoteGroup { Bookmarks, Today, Week, Month, Year, Older }
 
 public static class NoteBoard
 {
     /// <summary>보드에 보일 메모를 묶는다: 북마크가 맨 위, 나머지는 고친 날로. 휴지통은 빼고, 묶음 안은 최근에 고친 순. 빈 묶음은 없다.</summary>
-    public static IReadOnlyList<(NoteGroup Group, IReadOnlyList<Note> Notes)> Arrange(IEnumerable<Note> notes, string query, DateTimeOffset now) =>
-        [.. notes.Where(n => !n.IsTrashed && n.Matches(query))
+    public static IReadOnlyList<(NoteGroup Group, IReadOnlyList<Note> Notes)> Arrange(IEnumerable<Note> notes, DateTimeOffset now) =>
+        [.. notes.Where(n => !n.IsTrashed)
             .OrderByDescending(n => n.Updated)
-            .GroupBy(n => GroupOf(n, now))
+            .GroupBy(n => n.Bookmarked ? NoteGroup.Bookmarks : NoteGroup.Today + AgeOf(n, now))
             .OrderBy(g => g.Key)
             .Select(g => (g.Key, (IReadOnlyList<Note>)[.. g]))];
 
-    public static NoteGroup GroupOf(Note note, DateTimeOffset now)
+    /// <summary>나이 0~4: 오늘 · 일주일 안 · 한 달 안 · 일 년 안 · 그 전. 달력의 주·달이 아니라 지난 날수로 센다 — 1월 1일에 어제 메모가 "작년"이 되지 않는다.</summary>
+    public static int AgeOf(Note note, DateTimeOffset now) => DaysOld(note, now) switch
     {
-        if (note.Bookmarked) return NoteGroup.Bookmarks;
-        return (now.LocalDateTime.Date - note.Updated.LocalDateTime.Date).Days switch
-        {
-            <= 0 => NoteGroup.Today,   // 시계가 앞선 기기에서 온 메모도 오늘로
-            1 => NoteGroup.Yesterday,
-            < 7 => NoteGroup.ThisWeek,
-            _ => NoteGroup.Earlier,
-        };
-    }
+        <= 0 => 0,   // 시계가 앞선 기기에서 온 메모도 오늘로
+        < 7 => 1,
+        < 31 => 2,
+        < 365 => 3,
+        _ => 4,
+    };
+
+    public static int DaysOld(Note note, DateTimeOffset now) => (now.LocalDateTime.Date - note.Updated.LocalDateTime.Date).Days;
 }
 
 /// <summary>메모 칸에서 고르는 알람. <see cref="Keep"/> 은 이미 맞춰 둔 알람을 그대로 둔다(고칠 때만).</summary>

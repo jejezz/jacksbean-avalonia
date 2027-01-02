@@ -119,6 +119,9 @@ public sealed partial record Note
         return new Note { Id = newId, Created = Created, Updated = now, Body = string.Join('\n', lines), Extra = Extra };
     }
 
+    /// <summary>표시를 뗀 글 줄들, 첫 줄이 제목. 체크 표시(☐ ☑)는 남는다.</summary>
+    internal IEnumerable<string> PlainText() => PlainLines();
+
     private IEnumerable<string> TextLines() =>
         Body.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0 && !ImageLine().IsMatch(l));
 

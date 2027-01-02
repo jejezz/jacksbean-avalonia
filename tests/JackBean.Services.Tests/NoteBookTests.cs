@@ -46,6 +46,43 @@ public sealed class NoteBookTests : IDisposable
     }
 
     [Fact]
+    public async Task 이어_쓰면_맨_앞으로_오고_목록이면_항목으로_붙는다()
+    {
+        var at = _clock.Value.AddDays(1);
+        var list = await _book.AddAsync("장보기\n- [x] 우유", at);
+        var plain = await _book.AddAsync("회의");
+        await _book.KeepDraftAsync(list.Id, "장보기 고치는 중");
+        _clock.Value += TimeSpan.FromHours(1);
+        await _book.JoinAsync(list.Id, " 달걀\r\n- [ ] 빵 ");
+        await _book.JoinAsync(plain.Id, "자료", _clock.Value);
+        var book = await Reopened();
+        Assert.Equal(("장보기\n- [x] 우유\n- [ ] 달걀\n- [ ] 빵", _clock.Value, (DateTimeOffset?)at), (book.Find(list.Id)!.Body, book.Find(list.Id)!.Updated, book.Find(list.Id)!.RemindAt));
+        Assert.Equal("장보기 고치는 중\n달걀\n- [ ] 빵", book.DraftOf(list.Id));
+        Assert.Equal(("회의\n자료", (DateTimeOffset?)_clock.Value), (book.Find(plain.Id)!.Body, book.Find(plain.Id)!.RemindAt));
+    }
+
+    [Fact]
+    public async Task 키워드를_고쳐도_자리는_그대로이고_맨_앞으로는_시각만_바꾼다()
+    {
+        var n = await _book.AddAsync("장보기 목록");
+        _clock.Value += TimeSpan.FromHours(1);
+        await _book.AddKeywordAsync(n.Id, "마트");
+        await _book.RemoveKeywordAsync(n.Id, "목록");
+        var back = (await Reopened()).Find(n.Id)!;
+        Assert.Equal((n.Updated, "장보기,마트"), (back.Updated, string.Join(",", NoteKeywords.Of(back))));
+        await _book.BringToFrontAsync(n.Id);
+        Assert.Equal((_clock.Value, n.Body), (_book.Find(n.Id)!.Updated, _book.Find(n.Id)!.Body));
+    }
+
+    [Fact]
+    public async Task 보드에서_저장해도_메모_칸에_쓰다_만_글은_남는다()
+    {
+        await _book.KeepDraftAsync(null, "쓰다 만 글");
+        await _book.AddAsync("보드에서", fromDraft: false);
+        Assert.Equal("쓰다 만 글", (await Reopened()).NewDraft?.Body);
+    }
+
+    [Fact]
     public async Task 겹쳐_불러도_앞의_변경을_잃지_않는다()
     {
         var n = await _book.AddAsync("글");

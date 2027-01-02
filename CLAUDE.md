@@ -50,7 +50,11 @@ Flutter 판(`jacksbean-flutter`, 개발 종료)에서 C#/Avalonia(.NET 10)로 �
 **결정(2027-01-02)**: 이 앱과 폰 앱 `notes2hub-flutter` 의 이름을 **Memopaw** 로 합친다. 기능은 양쪽 다 그대로 두고, 데스크톱에는 메모를, 폰에는 앱 안에서 사는 펫을 더한다.
 이름·아이콘은 **마지막에** 바꾼다(앱 ID 와 데이터 폴더는 유지). 순서: 저장·동기화(끝) → 펫을 누르면 뜨는 메모 칸·보드와 기본 알람(끝) → Drive 연결 → 나머지(휴지통 화면·이미지·버전 기록·링크) → 폰의 펫 → 이름.
 - **메모 칸**(`App/Notes/QuickMemoWindow`): 펫을 한 번 누르면 옆에 뜬다(`SidePlacement` — 화면 가운데 쪽, 아래 끝 맞춤). Enter 저장(칸은 열어 둔다) · Shift+Enter 줄바꿈 · Esc 나 펫을 다시 눌러 닫기. 다른 앱을 눌러도 닫지 않는다(보면서 옮겨 적게). 떠 있는 동안 펫은 멈춘다(`PetWindow.Talk` 는 말풍선과 겹칠 수 있어 수를 센다). 저장하지 않고 닫은 글은 초안으로 남는다. 한글 조합 중의 Enter 는 `MemoText.CommitAsync` 가 마지막 글자를 기다린다.
-- **보드**(`NoteBoardWindow`, 펫 두 번 누르기 · 펫/독/트레이 메뉴 · 홈 창 앱 바 · `--board`): 북마크·오늘·어제·이번 주·이전(`NoteBoard.Arrange`, 폰과 같은 경계), 검색. 카드를 누르면 `NoteEditDialog`(글·알람·휴지통), [새 메모]는 메모 칸을 연다. 휴지통은 알림의 [실행 취소]로만 되살린다 — 휴지통 화면은 아직 없다.
+  적는 동안 비슷한 메모를 둘까지 보이고 [여기에 이어 쓰기]로 그 메모에 붙인다(같은 목록을 다시 만들지 않게).
+- **보드**(`NoteBoardWindow`, 펫 두 번 누르기 · 펫/독/트레이 메뉴 · 홈 창 앱 바 · `--board`): 적는 칸이 곧 찾는 칸이다 — 적으면 맞는 메모만 보이고 [여기에 이어 쓰기] 또는 [새로 저장](Enter). 그 아래 자주 쓰는 키워드 8개(누르면 모으기, 다시 누르면 풀기).
+  묶음은 북마크 · 오늘 · 일주일 · 한 달 · 일 년 안 · 그 전(`NoteBoard.Arrange`, 달력이 아니라 지난 날수). 메모마다 **나이 색 발자국**(`PawMark`, `AppAge0~4`·`AppOnAge` ← `Domain/Theme/AgeColors`)이 있고 키워드 칩도 같은 색이다. 일주일이 지난 메모는 제목과 키워드만 보인다. 제목을 누르면 펼쳐져 키워드 빼기·더하기, 북마크, 맨 앞으로, 글 고치기(`NoteEditDialog`), 휴지통. 휴지통은 알림의 [실행 취소]로만 되살린다 — 휴지통 화면은 아직 없다.
+  **글자를 흐리게 하지 않는다**(사용자가 여러 번 지적했다): 메모 화면의 글은 `AppTextHi`, 칩은 꽉 채우고 글자 대비 7 이상(시험이 지킨다), 입력칸은 `memobox` 클래스(Fluent 의 반투명 안내 글을 푼다).
+- **키워드**(`Domain/Notes/NoteKeywords`): 글에서 저절로 세 개까지 뽑고(제목 먼저, 흔한 말과 확실한 조사는 뺀다), 저장하지 않는다 — 글을 고치면 따라 바뀐다. 사람이 더하고 뺀 것만 머리말의 `keywords`·`keywords_hidden` 줄에 적는다. 폰 앱은 이 줄을 모르지만 `extra` 로 그대로 지킨다(폰의 `note.dart` 로 확인) — 그래서 `Note.Known` 에 넣지 않고 `Extra` 안에 둔다. 비슷한 메모는 같은 낱말로만 찾는다(뜻은 모른다).
 - **알람**(`AlarmBell`): 15초마다 보고, 시각이 되면 펫(독) 머리 위 말풍선(`PetBubble`)에 [10분 뒤][확인]. 확인하면 `remind` 를 지운다. 앱이 꺼져 있거나 펫·독을 숨겨 두면 울리지 않고, 다시 나왔을 때 울린다. 고를 수 있는 시각은 1시간 뒤·오늘 오후 6시·내일 오전 9시뿐이다.
 - 화면은 모두 `App.Notes`(`NoteBook` — 파일에 적은 뒤에만 목록을 바꾸고 `Changed` 를 부른다, UI 스레드 전용)를 읽는다. 북마크·알람만 바꾸면 `updated` 는 그대로다(폰과 같다).
 - **구조**: `Domain/Notes/Note`(형식) → `Services/Notes`: `NoteStore`(파일·초안), `NotesSync`(Drive 와 맞추기), `NotesDriveApi`, `Notes2HubImport`. 자리는 데이터 폴더 아래 `memo`(`NotesPaths`: `data/{notes,assets}` · `drafts` · `drive_state.json`).
@@ -165,7 +169,7 @@ dotnet run --project src/JackBean.App            # --home --board --settings --a
 ./scripts/publish-aot.sh                          # NativeAOT 게시 → publish/aot/JacksBean (의존성을 더할 때마다 확인)
 dotnet src/JackBean.App/bin/Debug/net10.0/JacksBean.dll --snapshot <폴더>   # 모드·색·크기·언어를 바꿔 가며 창을 PNG 로 저장(설정·정책은 매번 새 임시 폴더 — 실제 설정을 건드리지 않는다)
 ```
-테스트 725개(Domain 284 · Services 427 · Data 14, 조사 기록 `docs/TEST_AUDIT.md`). 앱이 실행 중이면 실행 파일이 잠기므로 `dotnet test tests/<프로젝트>`로 개별 실행.
+테스트 741개(Domain 297 · Services 430 · Data 14, 조사 기록 `docs/TEST_AUDIT.md`). 앱이 실행 중이면 실행 파일이 잠기므로 `dotnet test tests/<프로젝트>`로 개별 실행.
 
 ## VS Code 프로필 도구 (`vscode-profile`, Windows 전용·선택)
 Code Profiler(Flutter)를 옮긴 내장 도구. 프로젝트 폴더를 분석해 VS Code 프로필·확장·`.vscode/settings.json` 을 추천하고, 확인을 받아 적용한 뒤 `code --profile` 로 연다.

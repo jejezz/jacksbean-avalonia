@@ -112,10 +112,6 @@ internal sealed class NoteEditDialog : DialogBase
         if (_done) return;
         _keep.Stop();
         _done = true;
-        if (!await NoteBoardWindow.TryAsync(() => App.Notes.TrashAsync(_note.Id))) { _done = false; return; }
-        CloseFromState();
-        var s = Strings.Current;
-        Snackbar.Info(s.NoteTrashed(_note.Title is { Length: > 0 } t ? t.Length > 30 ? t[..30].TrimEnd() + "…" : t : s.NoteUntitled), s.SnackbarUndo,
-            () => _ = NoteBoardWindow.TryAsync(() => App.Notes.RestoreAsync(_note.Id)));
+        if (await NoteBoardWindow.TrashAsync(_note)) CloseFromState(); else _done = false;
     }
 }

@@ -202,6 +202,11 @@ static class Snapshot
             await book.AddAsync(body);
         await book.AddAsync("치과 전화하기\n정기 검진 예약", book.Now.AddHours(3));
         await book.ToggleBookmarkAsync(book.All.First().Id);
+        // 나이마다 하나씩: 저장소는 시각을 지금으로만 적으므로 파일로 만들어 두고 읽는다(여기는 늘 임시 폴더다).
+        var seeds = new JackBean.Services.Notes.NoteStore(JackBean.Services.Notes.NotesPaths.In(App.PolicyStore.Directory), new JackBean.Services.Notes.NoteGate());
+        foreach (var (days, body) in new[] { (1, "블로그 글감\n고양이가 창가에서 자는 이유, 비 오는 날 사진"), (4, "장보기 목록\n두부, 파, 사과"), (12, "여행 준비물\n충전기, 우산, 상비약, 세면도구"), (70, "제주 여행 맛집\n갈치조림, 고기국수"), (420, "공유기 설정\n관리 페이지 주소와 재시작 방법") })
+            await seeds.SaveAsync(new Domain.Notes.Note { Id = Guid.NewGuid().ToString(), Created = book.Now.AddDays(-days), Updated = book.Now.AddDays(-days), Body = body, Bookmarked = days == 70 });
+        await book.LoadAsync();
 
         var pet = (Pet.PetWindow)App.Companion!.Anchor;
         for (var i = 0; i < 50 && !pet.CanTalk; i++) await Task.Delay(200);
@@ -286,6 +291,54 @@ static class Snapshot
         App.Companion.Toggle();
 
         var board = Find<Notes.NoteBoardWindow>()!;
+        // 보드: 적는 동안 비슷한 메모 → 이어 쓰기, 새로 저장, 키워드로 모으기, 펼쳐서 키워드 고치기.
+        var write = board.GetVisualDescendants().OfType<TextBox>().First();
+        IEnumerable<Button> Buttons() => board.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible);
+        async Task Click(Button b) { b.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent)); await Task.Delay(400); }
+        Button Named(string text) => Buttons().First(b => b.Content as string == text);
+        int Cards() => board.GetVisualDescendants().OfType<Border>().Count(b => b.Classes.Contains("notecard"));
+        var all = Cards();
+        write.Text = "여행 챙길 것";
+        await Task.Delay(500);
+        Save(board, Path.Combine(dir, "notes-board-similar.png"));
+        log.Add($"similar while writing: {Cards()} of {all}");
+        var trip = book.All.First(n => n.Title == "여행 준비물");
+        var joinTrip = board.GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains("notecard") && b.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "여행 준비물"))
+            .GetVisualDescendants().OfType<Button>().First(b => b.Content as string == Strings.Current.NoteJoin);
+        await Click(joinTrip);
+        trip = book.Find(trip.Id)!;
+        log.Add($"joined: {trip.Body.EndsWith("\n여행 챙길 것")}, front={book.All.MaxBy(n => n.Updated)!.Id == trip.Id}, cleared={write.Text == ""}, cards={Cards()} of {all}");
+        write.Text = "화분 물 주기";
+        await Click(Named(Strings.Current.NoteSaveNew));
+        log.Add($"saved new: {book.All.Any(n => n.Body == "화분 물 주기")}, draft kept={book.NewDraft?.Body}");
+        await Click(Buttons().First(b => b.Classes.Contains("top") && (b.Content as string)!.StartsWith("여행 ")));
+        log.Add($"keyword picked: {Cards()} cards, on={Buttons().Count(b => b.Classes.Contains("on"))}");
+        Save(board, Path.Combine(dir, "notes-board-keyword.png"));
+        await Click(Buttons().First(b => b.Classes.Contains("on")));
+        log.Add($"keyword cleared: {Cards()} cards");
+        await Click(Buttons().First(b => b.Classes.Contains("notehead")));
+        Save(board, Path.Combine(dir, "notes-board-open.png"));
+        var opened = Buttons().First(b => b.Content is string t && t.EndsWith(" ×"));
+        var gone = ((string)opened.Content!)[..^2];
+        await Click(opened);
+        log.Add($"keyword removed ({gone}): {!Buttons().Any(b => b.Content as string == gone + " ×")}");
+        var adder = board.GetVisualDescendants().OfType<TextBox>().First(t => t.PlaceholderText == Strings.Current.BoardAddKeyword);
+        adder.Text = "주말";
+        adder.RaiseEvent(new Avalonia.Input.KeyEventArgs { RoutedEvent = Avalonia.Input.InputElement.KeyDownEvent, Key = Avalonia.Input.Key.Enter, Source = adder });
+        await Task.Delay(400);
+        log.Add($"keyword added: {Buttons().Any(b => b.Content as string == "주말 ×")}, box cleared={adder.Text == ""}");
+        await Click(Buttons().First(b => b.Classes.Contains("notehead")));
+        log.Add($"folded: {!Buttons().Any(b => b.Content is string t && t.EndsWith(" ×"))}");
+        // 메모 칸에서도 비슷한 메모에 이어 쓴다.
+        Notes.QuickMemoWindow.Open();
+        var small = Find<Notes.QuickMemoWindow>()!;
+        small.GetVisualDescendants().OfType<TextBox>().First().Text = "장보기 두부 더";
+        await Task.Delay(600);
+        Save(small, Path.Combine(dir, "notes-panel-similar.png"));
+        var total = book.All.Count;
+        await Click(small.GetVisualDescendants().OfType<Button>().First(b => b.Content as string == Strings.Current.NoteJoin));
+        log.Add($"panel joined: same count={book.All.Count == total}, added={book.All.Any(n => n.Body.EndsWith("장보기 두부 더"))}, draft gone={book.NewDraft == null}");
+        Notes.QuickMemoWindow.CloseIfOpen();
         // 메모 글꼴: 열린 창에 바로 반영되고, 이 PC 에 없는 글꼴이면 기본으로 돌아간다.
         SettingsWindow.OpenMemo(board);
         Notes.QuickMemoWindow.Open();
@@ -304,7 +357,7 @@ static class Snapshot
         App.Settings.Update(x => (x with { MemoFontFamily = null }).WithMemoTextScale(1));
         Notes.QuickMemoWindow.Toggle();
         Find<SettingsWindow>()!.Close();
-        foreach (var (name, mode, palette, scale, lang, width) in new[] { ("light", ThemeMode.Light, ColorPalette.Saturn, 1.0, AppLocale.Korean, 860.0), ("dark", ThemeMode.Dark, ColorPalette.Saturn, 1.0, AppLocale.Korean, 860.0), ("dark-large-en-narrow", ThemeMode.Dark, ColorPalette.Rose, 1.3, AppLocale.English, 560.0), ("light-contrast", ThemeMode.Light, ColorPalette.HighContrast, 1.0, AppLocale.Korean, 860.0) })
+        foreach (var (name, mode, palette, scale, lang, width) in new[] { ("light", ThemeMode.Light, ColorPalette.Saturn, 1.0, AppLocale.Korean, 720.0), ("dark", ThemeMode.Dark, ColorPalette.Saturn, 1.0, AppLocale.Korean, 720.0), ("dark-large-en-narrow", ThemeMode.Dark, ColorPalette.Rose, 1.3, AppLocale.English, 480.0), ("light-contrast", ThemeMode.Light, ColorPalette.HighContrast, 1.0, AppLocale.Korean, 720.0) })
         {
             App.Settings.Update(x => (x with { Theme = mode, Palette = palette, Locale = lang }).WithTextScale(scale));
             board.Width = width;

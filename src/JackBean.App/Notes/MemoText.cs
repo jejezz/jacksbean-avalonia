@@ -12,9 +12,10 @@ internal static class MemoText
 {
     public static TextBox Create(string label, double minHeight, double maxHeight)
     {
-        var box = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = minHeight, MaxHeight = maxHeight };
+        var box = new TextBox { Classes = { "memobox" }, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = minHeight, MaxHeight = maxHeight };
         box.Bind(TextBox.FontFamilyProperty, box.GetResourceObservable("AppMemoFont"));
         box.Bind(TextBox.FontSizeProperty, box.GetResourceObservable("FsMemo"));
+        box.Bind(TextBox.PlaceholderForegroundProperty, box.GetResourceObservable("AppTextMid"));   // 기본 안내 글은 너무 흐리다
         AutomationProperties.SetName(box, label);
         return box;
     }

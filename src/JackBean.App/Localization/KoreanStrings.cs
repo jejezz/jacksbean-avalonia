@@ -542,12 +542,35 @@ public sealed class KoreanStrings : IAppStrings
     public string AlarmConfirm => "확인";
     public string AlarmSnooze => "10분 뒤";
     public string BoardTitle => "메모 보드";
-    public string BoardThisPcOnly => "이 PC에만 저장";
-    public string BoardSearch => "메모 검색";
     public string BoardNew => "새 메모";
+    public string BoardWrite => "적거나 찾기";
+    public string BoardWriteHint => "무엇을 적어 둘까요? 적는 동안 비슷한 메모를 찾아 줍니다";
+    public string BoardKeywords => "자주 쓰는 키워드";
+    public string BoardKeywordCount(string keyword, int count) => $"‘{keyword}’ 메모 {count}개";
+    public string BoardAddKeyword => "키워드 더하기";
+    public string BoardRemoveKeyword(string keyword) => $"{keyword} 키워드 빼기";
+    public string BoardUnbookmark => "북마크 빼기";
+    public string BoardToFront => "맨 앞으로";
+    public string BoardFronted(string title) => $"‘{title}’ 메모가 맨 앞으로 왔습니다";
+    public string BoardEdit => "글 고치기";
+    public string BoardSaved => "저장했습니다. 키워드는 저절로 붙었습니다";
+    public string BoardJoined(string title) => $"‘{title}’ 메모에 이어 썼습니다";
+    public string BoardNoSimilar => "비슷한 메모가 없습니다. 새로 저장하면 됩니다";
+    public string NoteSaveNew => "새로 저장";
+    public string NoteSimilar => "비슷한 메모가 이미 있어요";
+    public string NoteJoin => "여기에 이어 쓰기";
+    public string NoteJoinedSay => "잘 이어 뒀어요";
+    public string NoteWhen(DateTimeOffset updated, DateTimeOffset now) => (now.LocalDateTime.Date - updated.LocalDateTime.Date).Days switch
+    {
+        <= 0 => (now - updated).TotalMinutes switch { < 1 => "방금", < 60 and var m => $"{(int)m}분 전", var m => $"{(int)(m / 60)}시간 전" },
+        1 => "어제",
+        < 31 and var d => $"{d}일 전",
+        < 365 and var d => $"{d / 30}달 전",
+        var d => $"{d / 365}년 전",
+    };
+    public string BoardThisPcOnly => "이 PC에만 저장";
     public string BoardBookmark => "북마크";
-    public string BoardGroup(NoteGroup group) => group switch { NoteGroup.Bookmarks => "북마크", NoteGroup.Today => "오늘", NoteGroup.Yesterday => "어제", NoteGroup.ThisWeek => "이번 주", _ => "이전" };
-    public string BoardNoMatch => "찾는 메모가 없습니다";
+    public string BoardGroup(NoteGroup group) => group switch { NoteGroup.Bookmarks => "북마크", NoteGroup.Today => "오늘", NoteGroup.Week => "일주일 안", NoteGroup.Month => "한 달 안", NoteGroup.Year => "일 년 안", _ => "그 전" };
     public string BoardEmpty => "아직 메모가 없습니다";
-    public string BoardEmptyHint => "펫을 누르거나 [새 메모]를 누르면 바로 적을 수 있습니다.";
+    public string BoardEmptyHint => "위 칸에 적거나 펫을 누르면 바로 적을 수 있습니다.";
 }

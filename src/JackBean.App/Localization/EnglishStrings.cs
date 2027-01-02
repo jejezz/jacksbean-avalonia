@@ -541,12 +541,35 @@ public sealed class EnglishStrings : IAppStrings
     public string AlarmConfirm => "Done";
     public string AlarmSnooze => "In 10 min";
     public string BoardTitle => "Memo board";
-    public string BoardThisPcOnly => "Saved on this PC only";
-    public string BoardSearch => "Search memos";
     public string BoardNew => "New memo";
+    public string BoardWrite => "Write or find";
+    public string BoardWriteHint => "What’s on your mind? Similar memos show up as you type";
+    public string BoardKeywords => "Top keywords";
+    public string BoardKeywordCount(string keyword, int count) => $"“{keyword}”: {count} {(count == 1 ? "memo" : "memos")}";
+    public string BoardAddKeyword => "Add keyword";
+    public string BoardRemoveKeyword(string keyword) => $"Remove keyword {keyword}";
+    public string BoardUnbookmark => "Remove bookmark";
+    public string BoardToFront => "Bring to front";
+    public string BoardFronted(string title) => $"“{title}” is back at the front";
+    public string BoardEdit => "Edit";
+    public string BoardSaved => "Saved. Keywords were added for you";
+    public string BoardJoined(string title) => $"Added to “{title}”";
+    public string BoardNoSimilar => "No similar memos. Save it as a new one";
+    public string NoteSaveNew => "Save as new";
+    public string NoteSimilar => "You already have something similar";
+    public string NoteJoin => "Add to this memo";
+    public string NoteJoinedSay => "Added it for you";
+    public string NoteWhen(DateTimeOffset updated, DateTimeOffset now) => (now.LocalDateTime.Date - updated.LocalDateTime.Date).Days switch
+    {
+        <= 0 => (now - updated).TotalMinutes switch { < 1 => "just now", < 60 and var m => $"{(int)m} min ago", var m => $"{(int)(m / 60)} h ago" },
+        1 => "yesterday",
+        < 31 and var d => $"{d} days ago",
+        < 365 and var d => $"{d / 30} mo ago",
+        var d => $"{d / 365} yr ago",
+    };
+    public string BoardThisPcOnly => "Saved on this PC only";
     public string BoardBookmark => "Bookmark";
-    public string BoardGroup(NoteGroup group) => group switch { NoteGroup.Bookmarks => "Bookmarks", NoteGroup.Today => "Today", NoteGroup.Yesterday => "Yesterday", NoteGroup.ThisWeek => "This week", _ => "Earlier" };
-    public string BoardNoMatch => "No matching memos";
+    public string BoardGroup(NoteGroup group) => group switch { NoteGroup.Bookmarks => "Bookmarks", NoteGroup.Today => "Today", NoteGroup.Week => "Past week", NoteGroup.Month => "Past month", NoteGroup.Year => "Past year", _ => "Older" };
     public string BoardEmpty => "No memos yet";
-    public string BoardEmptyHint => "Click your pet or New memo to write one.";
+    public string BoardEmptyHint => "Write above, or click your pet.";
 }

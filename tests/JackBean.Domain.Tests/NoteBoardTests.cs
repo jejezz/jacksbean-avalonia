@@ -16,20 +16,11 @@ public sealed class NoteBoardTests
     {
         Note[] notes =
         [
-            N("old", Local(7, 10)), N("week", Local(8, 23)), N("yesterday", Local(13, 0)), N("today", Local(14, 0)), N("newer", Local(14, 9)),
+            N("month", Local(7, 10)), N("older", Now.AddDays(-365)), N("year", Now.AddDays(-31)), N("week", Local(8, 23)), N("yesterday", Local(13, 0)), N("today", Local(14, 0)), N("newer", Local(14, 9)),
             N("future", Local(15, 9)), N("marked", Local(1, 1)) with { Bookmarked = true }, N("gone", Now) with { DeletedAt = Now },
         ];
-        Assert.Equal(["Bookmarks:marked", "Today:future,newer,today", "Yesterday:yesterday", "ThisWeek:week", "Earlier:old"],
-            NoteBoard.Arrange(notes, "", Now).Select(g => $"{g.Group}:{string.Join(',', g.Notes.Select(n => n.Id))}"));
-    }
-
-    [Fact]
-    public void 찾으면_맞는_것만_남고_빈_묶음은_없다()
-    {
-        Note[] notes = [N("a", Now, "장보기\n우유"), N("b", Local(1, 1), "회의")];
-        var found = Assert.Single(NoteBoard.Arrange(notes, " 우유 ", Now));
-        Assert.Equal("a", Assert.Single(found.Notes).Id);
-        Assert.Empty(NoteBoard.Arrange(notes, "없는 말", Now));
+        Assert.Equal(["Bookmarks:marked", "Today:future,newer,today", "Week:yesterday,week", "Month:month", "Year:year", "Older:older"],
+            NoteBoard.Arrange(notes, Now).Select(g => $"{g.Group}:{string.Join(',', g.Notes.Select(n => n.Id))}"));
     }
 
     [Fact]

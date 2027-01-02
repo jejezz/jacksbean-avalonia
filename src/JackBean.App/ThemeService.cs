@@ -90,6 +90,8 @@ static class ThemeService
         Brush(app, "AppDanger", c.Danger);
         Brush(app, "AppCursor", (c.Primary & 0x00FFFFFFu) | 0x4D000000u); // 선택·커서 배경: 주색 30%
         Brush(app, "AppHover", (c.TextHi & 0x00FFFFFFu) | 0x14000000u);   // 마우스 올림: 글자색 8%
+        for (var age = 0; age < AgeColors.Count; age++) Brush(app, $"AppAge{age}", AgeColors.Fill(age, dark));   // 메모의 나이
+        Brush(app, "AppOnAge", AgeColors.On(dark));
         // 팝업 메뉴(독 우클릭 메뉴): Fluent 기본 자원을 앱 색으로 덮는다.
         Brush(app, "MenuFlyoutPresenterBackground", c.SurfaceHi);
         Brush(app, "MenuFlyoutPresenterBorderBrush", c.StrokeStrong);

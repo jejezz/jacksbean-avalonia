@@ -519,12 +519,30 @@ public interface IAppStrings
     string AlarmConfirm { get; }
     string AlarmSnooze { get; }
     string BoardTitle { get; }
-    string BoardThisPcOnly { get; }
-    string BoardSearch { get; }
     string BoardNew { get; }
+    string BoardWrite { get; }
+    string BoardWriteHint { get; }
+    string BoardKeywords { get; }
+    string BoardKeywordCount(string keyword, int count);
+    string BoardAddKeyword { get; }
+    string BoardRemoveKeyword(string keyword);
+    string BoardUnbookmark { get; }
+    string BoardToFront { get; }
+    string BoardFronted(string title);
+    string BoardEdit { get; }
+    string BoardSaved { get; }
+    string BoardJoined(string title);
+    string BoardNoSimilar { get; }
+    string NoteSaveNew { get; }
+    string NoteSimilar { get; }
+    string NoteJoin { get; }
+    string NoteJoinedSay { get; }
+
+    /// <summary>메모를 마지막으로 고친 때: 방금 · 5분 전 · 2시간 전 · 어제 · 4일 전 · 2달 전 · 1년 전.</summary>
+    string NoteWhen(DateTimeOffset updated, DateTimeOffset now);
+    string BoardThisPcOnly { get; }
     string BoardBookmark { get; }
     string BoardGroup(NoteGroup group);
-    string BoardNoMatch { get; }
     string BoardEmpty { get; }
     string BoardEmptyHint { get; }
 }

@@ -50,6 +50,8 @@ internal sealed class QuickMemoWindow : Window
     private readonly TextBlock _error, _next;
     private readonly Control _nextRow;
     private readonly DispatcherTimer _keep = new() { Interval = TimeSpan.FromSeconds(1) };
+    private readonly StackPanel _similar = new() { Spacing = 6, IsVisible = false };
+    private readonly DispatcherTimer _look = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private bool _saving;
 
     private QuickMemoWindow(Window anchor)
@@ -79,7 +81,7 @@ internal sealed class QuickMemoWindow : Window
         _next.TextTrimming = TextTrimming.CharacterEllipsis;
         _alarm.Reset(null);
 
-        var save = new Button { Classes = { "accent" }, Content = s.NoteSave };
+        var save = new Button { Classes = { "accent" }, Content = s.NoteSaveNew };
         save.Click += (_, _) => Save();
         var board = new Button { Content = s.NoteOpenBoard, Padding = new Thickness(12, 4) };
         board.Bind(FontSizeProperty, this.GetResourceObservable("FsSmall"));
@@ -97,7 +99,7 @@ internal sealed class QuickMemoWindow : Window
                 Spacing = 8,
                 Children =
                 {
-                    Small(s.NoteQuickTitle, "AppTextMid"), _text, _error,
+                    Small(s.NoteQuickTitle, "AppTextMid"), _text, _error, _similar,
                     Row(null, _alarm.View, save), line, _nextRow,
                     Row(null, Small(s.NoteQuickKeys, "AppTextMid"), board),
                 },
@@ -107,7 +109,8 @@ internal sealed class QuickMemoWindow : Window
         card.Bind(Border.BorderBrushProperty, this.GetResourceObservable("AppStrokeStrong"));
         Content = new Border { Padding = new Thickness(Shadow), Child = card };
 
-        _text.TextChanged += (_, _) => { _error.IsVisible = false; _keep.Stop(); _keep.Start(); };
+        _text.TextChanged += (_, _) => { _error.IsVisible = false; _keep.Stop(); _keep.Start(); _look.Stop(); _look.Start(); };
+        _look.Tick += (_, _) => ShowSimilar();
         _keep.Tick += (_, _) => KeepDraft();
         _text.AddHandler(KeyDownEvent, (_, e) =>
         {
@@ -124,7 +127,9 @@ internal sealed class QuickMemoWindow : Window
         });
 
         App.Notes.Changed += ShowNextAlarm;
+        App.Notes.Changed += ShowSimilar;
         ShowNextAlarm();
+        ShowSimilar();
         (anchor as PetWindow)?.Talk(true);   // 옆에서 적는 동안 펫은 제자리에 머문다
         anchor.PositionChanged += OnAnchorMoved;
         anchor.PropertyChanged += OnAnchorChanged;
@@ -135,6 +140,8 @@ internal sealed class QuickMemoWindow : Window
         {
             _instance = null;
             App.Notes.Changed -= ShowNextAlarm;
+            App.Notes.Changed -= ShowSimilar;
+            _look.Stop();
             anchor.PositionChanged -= OnAnchorMoved;
             anchor.PropertyChanged -= OnAnchorChanged;
             (anchor as PetWindow)?.Talk(false);
@@ -161,7 +168,40 @@ internal sealed class QuickMemoWindow : Window
         return grid;
     }
 
-    private async void Save()
+    /// <summary>적는 글과 비슷한 메모를 둘까지 보인다 — 이미 있는 목록을 다시 만들지 않게.</summary>
+    private void ShowSimilar()
+    {
+        _look.Stop();
+        var (s, now) = (Strings.Current, App.Notes.Now);
+        _similar.Children.Clear();
+        foreach (var note in NoteKeywords.Similar(App.Notes.All, _text.Text ?? "", 2))
+        {
+            if (_similar.Children.Count == 0) _similar.Children.Add(Memo(s.NoteSimilar, "AppTextHi", 1));
+            var title = Memo($"{NoteBoardWindow.NameOf(note)} · {s.NoteWhen(note.Updated, now)}", "AppTextHi", 2);
+            title.FontWeight = FontWeight.SemiBold;
+            var join = new Button { Classes = { "outlined" }, Content = s.NoteJoin, Padding = new Thickness(12, 4), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 0) };
+            join.Click += (_, _) => Save(note.Id);
+            var body = new StackPanel { Spacing = 2, Children = { title } };
+            if (string.Join(", ", note.Preview(5).Select(l => l.TrimStart('☐', '☑', ' '))) is { Length: > 0 } excerpt) body.Children.Add(Memo(excerpt, "AppTextHi", 2));
+            body.Children.Add(join);
+            Grid.SetColumn(body, 1);
+            _similar.Children.Add(new Border { Classes = { "notecard" }, Child = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), ColumnSpacing = 8, Children = { new PawMark(NoteBoard.AgeOf(note, now), 22) { VerticalAlignment = VerticalAlignment.Top }, body } } });
+        }
+        _similar.IsVisible = _similar.Children.Count > 0;
+    }
+
+    private TextBlock Memo(string text, string color, int lines)
+    {
+        var t = Small(text, color);
+        t.Classes.Add("memo");
+        t.Bind(TextBlock.FontSizeProperty, this.GetResourceObservable("FsMemo"));
+        t.MaxLines = lines;
+        t.TextTrimming = TextTrimming.CharacterEllipsis;
+        return t;
+    }
+
+    /// <param name="into">이어 쓸 메모. null 이면 새 메모.</param>
+    private async void Save(string? into = null)
     {
         if (_saving) return;
         _saving = true;
@@ -170,12 +210,17 @@ internal sealed class QuickMemoWindow : Window
         {
             await MemoText.CommitAsync(_text);
             if (string.IsNullOrWhiteSpace(_text.Text)) { Fail(Strings.Current.NoteEmpty); return; }
-            await App.Notes.AddAsync(_text.Text, _alarm.Value);
+            if (into == null) await App.Notes.AddAsync(_text.Text, _alarm.Value);
+            else
+            {
+                await App.Notes.JoinAsync(into, _text.Text, _alarm.Value);
+                await App.Notes.KeepDraftAsync(null, "");   // 이어 쓴 글은 더는 초안이 아니다
+            }
             _text.Text = "";
             _alarm.Reset(null);
             _keep.Stop();
             (_anchor as PetWindow)?.BePetted();
-            PetBubble.Say(_anchor, Strings.Current.NoteKept);
+            PetBubble.Say(_anchor, into == null ? Strings.Current.NoteKept : Strings.Current.NoteJoinedSay);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Fail(Strings.Current.NoteSaveFailed(e.Message)); _keep.Start(); }
         finally
